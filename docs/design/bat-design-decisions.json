@@ -1,13 +1,23 @@
 {
   "project": "Basic's Advanced Timer reset",
-  "updated": "2026-11-24",
+  "updated": "2026-12-01",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.22",
+  "specificationVersion": "1.23",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "borderless-windows-connected-capture",
+      "status": "borderless_direction_confirmed_native_slice_under_review",
+      "date": "2026-12-01",
+      "requirements": ["R03", "R04", "R05", "R29", "R34", "R35"],
+      "decision": "Remove standard Windows title-bar controls and integrate necessary window actions into BAT. Keep Quit visible and save-gated in workspace and pill; retain movement, resizing, expand/restore and taskbar minimising.",
+      "implementation": "One native window and WebView retain editor/capture state while changing between workspace, clock pill and attached reminder drawer. Recording controls are optional; displayed time and active recording come from C#. Reminder drafts survive closing the drawer, switching to Quick note and restarting the development frame. Recent-note cards reopen saved documents.",
+      "report": "docs/experiments/windows-production-frame.md",
+      "limits": "Final control placement/styling, full keyboard and screen-reader coverage, physical 1080p/mixed DPI, native CI and reminder delivery remain open. This development slice does not accept the production storage or accounting contracts."
+    },
     {
       "id": "connected-pill-dashboard-comparison",
       "status": "browser_comparison_ready_for_user_review",

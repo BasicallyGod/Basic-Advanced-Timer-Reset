@@ -21,6 +21,7 @@ function receive(event) {
   }
   if (type === 'state') { state = payload; banner(state.notice); renderState(); }
   if (type === 'clock') { state = payload; renderClock(); renderReminderQueue(); }
+  if (type === 'windowMode') window.batWindow?.setMode(payload);
   if (type === 'capture') capture(payload);
   if (type === 'prepareQuit') flush().then(ok=>notify('host.quitReady',{ok}));
   if (type === 'storageError') banner(payload);
@@ -36,7 +37,7 @@ function setView(next) {
 }
 function text(tag, content, className) { const node = document.createElement(tag); node.textContent = content; if (className) node.className = className; return node; }
 function caption(note) { return note.title.trim() || note.body.split('\n').find(s => s.trim())?.replace(/^#+\s*/, '').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').slice(0,100) || 'Untitled note'; }
-function renderState() { renderClock(); renderNotes(); renderReminderQueue(); renderTimeline(); renderRecent(); }
+function renderState() { renderClock(); renderNotes(); renderReminderQueue(); renderTimeline(); renderRecent(); window.batWindow?.renderRecentNotes(state); }
 function renderClock() {
   if (!state) return;
   const seconds = Math.max(0, Math.floor(state.elapsedSeconds));
@@ -46,6 +47,7 @@ function renderClock() {
   if (state.activeAccount) $('timer-account').value = state.activeAccount;
   $('record-dot').classList.toggle('active', !!state.activeAccount);
   $('timer-status').textContent = state.activeAccount ? 'Recording for '+state.activeAccount : 'Ready when you need it';
+  window.batWindow?.renderClock(state);
   $('date').textContent = new Date(state.now).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 }
 function renderNotes() {
@@ -119,14 +121,12 @@ async function capture(kind) {
   if (!state || captureBusy) return;
   if (kind === 'reminder') {
     try { await post('host.focus'); } catch(e) { banner(e.message); return; }
-    if (!$('reminder-dialog').open) {
-      if (!$('reminder-due').value) { const date = new Date(Date.now()+30*60000); date.setSeconds(0,0); $('reminder-due').value = localDate(date); }
-      $('reminder-dialog').showModal(); $('reminder-action').focus();
-    } return;
+    window.batWindow.openReminder(); return;
   }
   captureBusy = true;
   try {
     if (!(await flush())) return;
+    window.batWindow.closeReminder(false); window.batWindow.setMode('main');
     const previous = new Set(state.workspace.notes.map(n=>n.id));
     const result = await post('note.create',{account:''});
     await openNote(result.state.workspace.notes.find(n=>!previous.has(n.id)).id);
@@ -210,10 +210,10 @@ $('search').oninput=renderNotes;$('account-filter').onchange=renderNotes;
 $('back-library').onclick=async()=>{if(await flush()) $('notes-workspace').classList.remove('editing');};
 $('show-all').onclick=()=>{allReminders=!allReminders;renderReminderQueue();};
 document.querySelectorAll('[data-range]').forEach(button=>button.onclick=()=>{range=button.dataset.range;document.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderTimeline();});
-$('cancel-reminder').onclick=()=>$('reminder-dialog').close();
+$('cancel-reminder').onclick=()=>window.batWindow.closeReminder();
 $('reminder-form').onsubmit=async e=>{
   e.preventDefault(); const button=e.submitter;button.disabled=true;
-  try { await post('reminder.create',{action:$('reminder-action').value,account:$('reminder-account').value,due:new Date($('reminder-due').value).toISOString()});$('reminder-dialog').close();$('reminder-action').value='';$('reminder-error').textContent=''; }
+  try { await post('reminder.create',{action:$('reminder-action').value,account:$('reminder-account').value,due:window.batWindow.reminderDue()});$('reminder-action').value='';window.batWindow.clearReminderDraft();window.batWindow.closeReminder();$('reminder-error').textContent=''; }
   catch(error){$('reminder-error').textContent=error.message;}finally{button.disabled=false;}
 };
 function closeLink() { $('link-dialog').close(); bat.focus(); }
@@ -231,5 +231,3 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('beforeunload',e=>{if(dirty){rememberDraft();e.preventDefault();e.returnValue='';}});
 window.batFrame = {flush, receive, capture};
 setView(sessionStorage.getItem('bat-view')==='notes'?'notes':'timesheets');
-if(window.chrome?.webview) window.chrome.webview.postMessage({version:1,requestId:crypto.randomUUID(),type:'host.ready',payload:{}});
-else banner('This is the BAT development frame. Open it through the Windows host to save and record.');

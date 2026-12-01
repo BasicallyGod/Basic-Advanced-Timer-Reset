@@ -24,14 +24,16 @@ internal static class Program
     }
 }
 
-internal sealed class WorkspaceWindow : Form
+internal sealed class WorkspaceWindow : BorderlessWindow
 {
     private const string Origin = "https://bat.local";
     private readonly WebView2 web = new() { Dock = DockStyle.Fill };
     private readonly WorkspaceService service;
     private readonly System.Windows.Forms.Timer tick = new() { Interval = 1000 };
     private readonly NotifyIcon tray;
-    private readonly PillWindow pill;
+    private Rectangle workspaceBounds;
+    private FormWindowState workspaceWindowState = FormWindowState.Normal;
+    private bool compactMode;
     private int ticks;
     private bool ready, quitting, quitApproved;
     private string? pendingCapture;
@@ -43,7 +45,7 @@ internal sealed class WorkspaceWindow : Form
         AutoScaleDimensions = new(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         Controls.Add(web);
         ResizeEnd += (_, _) => WriteLayoutDiagnostics();
-        pill = new(ActivateWorkspace, () => OpenCapture("reminder"), () => OpenCapture("note"), RequestQuit);
+        workspaceBounds = Bounds;
         var menu = new ContextMenuStrip(); menu.Items.Add("Open BAT", null, (_, _) => ActivateWorkspace());
         menu.Items.Add("New reminder", null, (_, _) => OpenCapture("reminder"));
         menu.Items.Add("Quick note", null, (_, _) => OpenCapture("note"));
@@ -54,7 +56,7 @@ internal sealed class WorkspaceWindow : Form
         tick.Tick += async (_, _) =>
         {
             if (++ticks % 15 == 0) { try { service.Checkpoint(); } catch (Exception e) { await Event("storageError", e.Message); } }
-            pill.UpdateState(service.Read()); await Event("clock", service.Read());
+            await Event("clock", service.Read());
         };
         FormClosing += (_, e) =>
         {
@@ -62,7 +64,7 @@ internal sealed class WorkspaceWindow : Form
             if (quitApproved || !ready) return;
             e.Cancel = true; _ = Event("prepareQuit", true);
         };
-        FormClosed += (_, _) => { tick.Dispose(); tray.Dispose(); pill.Dispose(); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); };
+        FormClosed += (_, _) => { tick.Dispose(); tray.Dispose(); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); };
     }
     private async Task Initialise()
     {
@@ -74,6 +76,7 @@ internal sealed class WorkspaceWindow : Form
             core.SetVirtualHostNameToFolderMapping("bat.local", Path.Combine(AppContext.BaseDirectory, "Ui"), CoreWebView2HostResourceAccessKind.DenyCors);
             core.Settings.AreDefaultScriptDialogsEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
+            core.Settings.IsNonClientRegionSupportEnabled = true;
             core.NavigationStarting += (_, e) => { if (e.Uri != Origin + "/index.html") e.Cancel = true; };
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
@@ -89,6 +92,10 @@ internal sealed class WorkspaceWindow : Form
                     if (request.Type == "host.ready") { ready = true; await Event("state", service.Read()); if (pendingCapture is not null) { await Event("capture", pendingCapture); pendingCapture = null; } return; }
                     if (request.Type == "host.hide") { ShowPill(); return; }
                     if (request.Type == "host.quit") { RequestQuit(); return; }
+                    if (request.Type == "host.layout") { SetLayout(request.Payload.GetProperty("mode").GetString() ?? "main", request.Payload.TryGetProperty("height", out var height) ? height.GetInt32() : null); return; }
+                    if (request.Type == "host.move") { BeginKeyboardMove(); return; }
+                    if (request.Type == "host.minimise") { WindowState = FormWindowState.Minimized; return; }
+                    if (request.Type == "host.expand") { if (compactMode) ActivateWorkspace(); ToggleExpanded(); WriteLayoutDiagnostics(); return; }
                     if (request.Type == "host.focus") { web.Focus(); await Event("reply", new Reply(request.RequestId, true, service.Read())); return; }
                     if (request.Type == "host.resize")
                     {
@@ -112,7 +119,7 @@ internal sealed class WorkspaceWindow : Form
             var note = RegisterHotKey(Handle, 1, 0x4003, 0x4E);
             var reminder = RegisterHotKey(Handle, 2, 0x4003, 0x52);
             if (!note || !reminder) tray.ShowBalloonTip(3000, "BAT shortcuts", "A capture shortcut is in use. Use the pill or tray capture actions.", ToolTipIcon.Info);
-            tick.Start(); pill.UpdateState(service.Read());
+            tick.Start();
             WriteLayoutDiagnostics();
         }
         catch (Exception ex) { MessageBox.Show("Unable to start the BAT view.\n" + ex.Message); quitting = true; Close(); }
@@ -129,7 +136,7 @@ internal sealed class WorkspaceWindow : Form
             File.WriteAllText(Path.Combine(directory, "layout-diagnostics.json"), JsonSerializer.Serialize(new
             {
                 DeviceDpi, ClientSize.Width, ClientSize.Height, Visible,
-                Pill = new { pill.Visible, pill.Bounds },
+                CompactMode = compactMode, Borderless = FormBorderStyle == FormBorderStyle.None, WindowState = WindowState.ToString(), Bounds,
                 Screens = Screen.AllScreens.Select(s => new { s.Bounds, s.WorkingArea })
             }));
         }
@@ -138,16 +145,43 @@ internal sealed class WorkspaceWindow : Form
     }
     private void ActivateWorkspace()
     {
-        pill.Hide();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        SetLayout("main");
+        _ = Event("windowMode", "main");
         // Clamp restored geometry to the current monitor's work area after a display is removed.
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
         if (!Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(Bounds))) Location = area.Location;
-        Show(); WindowState = FormWindowState.Normal; Activate(); web.Focus();
+        Show(); Activate(); web.Focus();
         WriteLayoutDiagnostics();
     }
-    private void ShowPill() { pill.Show(); Hide(); WriteLayoutDiagnostics(); }
+    private void ShowPill() { SetLayout("pill"); _ = Event("windowMode", "pill"); }
     private void RequestQuit() { quitting = true; Close(); }
-    private void OpenCapture(string kind) { ActivateWorkspace(); if (!ready) pendingCapture = kind; else _ = Event("capture", kind); }
+    private void OpenCapture(string kind)
+    {
+        if (kind == "note") ActivateWorkspace();
+        else { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); web.Focus(); }
+        if (!ready) pendingCapture = kind; else _ = Event("capture", kind);
+    }
+    private void SetLayout(string mode, int? requestedHeight = null)
+    {
+        if (mode is not ("main" or "pill" or "drawer" or "tracking")) throw new InvalidOperationException("Unknown window layout.");
+        var scale = DeviceDpi / 96d;
+        if (mode == "main")
+        {
+            if (compactMode) { compactMode = false; MinimumSize = new((int)(420 * scale), (int)(500 * scale)); Bounds = workspaceBounds; WindowState = workspaceWindowState; }
+            TopMost = false;
+        }
+        else
+        {
+            if (!compactMode) { workspaceWindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal; workspaceBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds; WindowState = FormWindowState.Normal; compactMode = true; }
+            MinimumSize = new((int)(300 * scale), (int)(54 * scale)); TopMost = true;
+            var height = Math.Clamp(requestedHeight ?? (mode == "drawer" ? 570 : mode == "tracking" ? 150 : 84), 54, 850);
+            Size = new((int)(420 * scale), Math.Min(Screen.FromRectangle(Bounds).WorkingArea.Height, (int)(height * scale)));
+        }
+        var area = Screen.FromRectangle(Bounds).WorkingArea;
+        if (WindowState == FormWindowState.Normal) Location = new(Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width)), Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height)));
+        AllowEdgeResize = !compactMode; WriteLayoutDiagnostics();
+    }
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == 0x0312) OpenCapture(m.WParam.ToInt32() == 1 ? "note" : "reminder");
@@ -155,29 +189,4 @@ internal sealed class WorkspaceWindow : Form
     }
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr window, int id);
-}
-
-internal sealed class PillWindow : Form
-{
-    private readonly Button open = new() { AutoSize = true, Text = "BAT" };
-    public PillWindow(Action activate, Action reminder, Action note, Action quit)
-    {
-        Text = "BAT capture pill"; FormBorderStyle = FormBorderStyle.FixedSingle; ShowInTaskbar = true; TopMost = true;
-        AutoScaleDimensions = new(96, 96); AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new(420, 48);
-        StartPosition = FormStartPosition.Manual;
-        var row = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new(6), WrapContents = false };
-        var add = new Button { Text = "+ Reminder", AutoSize = true };
-        var write = new Button { Text = "Quick note", AutoSize = true };
-        var exit = new Button { Text = "Quit", AccessibleName = "Quit BAT", AutoSize = true };
-        open.Click += (_, _) => activate(); add.Click += (_, _) => reminder(); write.Click += (_, _) => note();
-        exit.Click += (_, _) => quit();
-        row.Controls.AddRange([open, add, write, exit]); Controls.Add(row);
-        Shown += (_, _) => { var area = Screen.FromPoint(Cursor.Position).WorkingArea; Location = new(area.Right - Width - 20, area.Top + 20); };
-        FormClosing += (_, e) => { e.Cancel = true; quit(); };
-    }
-    public void UpdateState(Snapshot state)
-    {
-        var due = state.Workspace.Reminders.Count(r => r.Due <= DateTimeOffset.Now);
-        open.Text = $"BAT · {due} due" + (state.ActiveAccount is null ? "" : " · ● " + state.ActiveAccount);
-    }
 }

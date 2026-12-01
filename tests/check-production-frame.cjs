@@ -22,6 +22,7 @@ const server=http.createServer((req,res)=>{
         commands.push(request);sessionStorage.setItem('test-commands',JSON.stringify(commands));const state=snapshot();let ok=true,error=null;
         const p=request.payload;
         if(request.type==='host.ready'){receive({data:{type:'state',payload:state}});return;}
+        if(request.type==='host.hide'){receive({data:{type:'windowMode',payload:'pill'}});return;}
         if(request.type==='host.quit'){receive({data:{type:'prepareQuit',payload:true}});return;}
         if(request.type==='host.quitReady'){quitResults.push(p.ok);return;}
         if(request.type==='note.create')state.workspace.notes.unshift({id:crypto.randomUUID(),revision:0,title:'',account:p.account,body:'',updated:new Date().toISOString()});
@@ -40,11 +41,12 @@ const server=http.createServer((req,res)=>{
       }}};
     });
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
-    await page.getByRole('button',{name:'Start recording',exact:true}).click();
+    await page.getByRole('button',{name:'Show recording controls',exact:true}).click();await page.getByRole('button',{name:'Start recording',exact:true}).click();
     await page.getByRole('button',{name:'+ Reminder',exact:false}).click();
     await page.getByLabel('What needs your attention?').fill('Chase campaign approval');
     await page.getByLabel('Account',{exact:true}).selectOption('Beacon');
-    await page.getByLabel('Remind me at').fill('2026-11-21T15:00');
+    const future=new Date(Date.now()+2*3600000),local=new Date(future.getTime()-future.getTimezoneOffset()*60000).toISOString();
+    await page.locator('#reminder-day').fill(local.slice(0,10));await page.getByLabel('Reminder hour',{exact:true}).fill(local.slice(11,13));await page.getByLabel('Reminder minute',{exact:true}).fill(local.slice(14,16));
     await page.getByRole('button',{name:'Set reminder',exact:true}).click();
     await page.getByRole('button',{name:'Quick note',exact:false}).click();
     const writing=page.getByRole('textbox',{name:'Markdown note body'});
@@ -101,7 +103,26 @@ const server=http.createServer((req,res)=>{
     const commands=await page.evaluate(()=>commands);
     assert(commands.filter(c=>c.type==='note.save').every(c=>c.payload.id===firstId));
     assert.equal(commands.filter(c=>c.type==='timer.toggle').length,1);
+    // The borderless shell's replacement controls, compact mode and shared capture surface.
+    await page.locator('.window-menu summary').click();await page.getByRole('button',{name:'Expand / restore',exact:true}).click();
+    assert(await page.evaluate(()=>commands.some(c=>c.type==='host.expand')));
+    await page.locator('#compact').click();
+    assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.getByRole('button',{name:'Quit BAT',exact:true}).isVisible(),true);
+    assert(await page.evaluate(()=>{const bar=document.querySelector('.gadget-bar');return bar.scrollWidth<=bar.clientWidth;}),'compact controls must fit in one row');
+    assert((await page.locator('#wall-clock').textContent()).trim());
+    await page.locator('#quick-reminder').click();await page.getByLabel('What needs your attention?').fill('Keep this attached draft');
+    const hourBefore=Number(await page.getByLabel('Reminder hour',{exact:true}).inputValue());
+    await page.getByLabel('Reminder hour',{exact:true}).press('ArrowUp');assert.equal(Number(await page.getByLabel('Reminder hour',{exact:true}).inputValue()),(hourBefore+1)%24);
+    await page.getByLabel('Reminder hour',{exact:true}).fill('23');await page.getByLabel('Reminder minute',{exact:true}).fill('59');const beforeMidnight=await page.locator('#reminder-day').inputValue();
+    await page.getByLabel('Reminder minute',{exact:true}).hover();await page.mouse.wheel(0,-100);await page.waitForFunction(()=>document.getElementById('reminder-minute').value==='00');
+    assert.equal(await page.getByLabel('Reminder hour',{exact:true}).inputValue(),'00');assert.notEqual(await page.locator('#reminder-day').inputValue(),beforeMidnight);
+    await page.getByRole('button',{name:'Close reminder',exact:true}).click();await page.locator('#quick-reminder').click();assert.equal(await page.getByLabel('What needs your attention?').inputValue(),'Keep this attached draft');
+    await page.locator('#quick-note').click();assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#reminder-dialog').isVisible(),false);
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));await page.keyboard.insertText('Direct capture from the pill');
+    await page.waitForFunction(()=>document.getElementById('save-status').textContent==='Saved on this device');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).activeAccount),'Acme');
+    await page.reload();await page.locator('#quick-reminder').click();assert.equal(await page.getByLabel('What needs your attention?').inputValue(),'Keep this attached draft');
     assert.deepEqual(errors,[]);
-    console.log('PASS: complete frame direct capture, retrieval, link editing, failure draft/retry, stable restart identity, independent recording, save-gated quitting and 600/420px layouts. Host is mocked; native evidence remains separate.');
+    console.log('PASS: complete frame direct capture, retrieval, link editing, failure draft/retry, stable restart identity, independent recording, save-gated quitting, borderless replacement commands, attached draft retention, hour/minute rollover and 600/420px layouts. Host is mocked; native evidence remains separate.');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
