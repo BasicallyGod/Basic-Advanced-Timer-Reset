@@ -1,0 +1,76 @@
+'use strict';
+(() => {
+  let mode='main',reminderReturn,reminderLayout='pill',showRecording=localStorage.getItem('bat-recording-controls')==='true';
+  const fields=['reminder-action','reminder-account','reminder-day','reminder-hour','reminder-minute'];
+  $('recording-slot').append($('recording')); $('reminder-slot').append($('reminder-dialog'));
+  const recent=document.createElement('section');recent.className='recent-notes';recent.setAttribute('aria-label','Recent notes');
+  recent.innerHTML='<h2>Recent notes</h2><div id="recent-notes"></div>';document.querySelector('.recent-card').append(recent);
+  function fit(){
+    if(mode==='main')return;
+    notify('host.layout',{mode:$('reminder-dialog').hidden?showRecording?'tracking':'pill':'drawer',height:Math.ceil($('desktop-gadget').getBoundingClientRect().height+($('banner').hidden?0:$('banner').getBoundingClientRect().height)+12)});
+  }
+  function setMode(value){
+    mode=value==='main'?'main':'pill';document.body.dataset.windowMode=mode;
+    if(mode==='main')notify('host.layout',{mode:'main'});else fit();
+  }
+  function saveDraft(){try{localStorage.setItem('bat-reminder-draft',JSON.stringify(Object.fromEntries(fields.map(id=>[id,$(id).value]))));}catch{banner('The reminder draft could not be saved for recovery. Keep BAT open until it is set.');}}
+  try{const saved=JSON.parse(localStorage.getItem('bat-reminder-draft')||'null');if(saved)for(const id of fields)if(typeof saved[id]==='string')$(id).value=saved[id];}catch{}
+  function openReminder(){
+    if($('reminder-dialog').hidden)reminderLayout=mode;
+    reminderReturn=document.activeElement;
+    if(!$('reminder-day').value){const date=new Date(Date.now()+30*60000);const value=localDate(date);$('reminder-day').value=value.slice(0,10);$('reminder-hour').value=value.slice(11,13);$('reminder-minute').value=value.slice(14,16);}
+    $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');setMode('pill');$('reminder-action').focus();
+  }
+  function closeReminder(restoreFocus=true){const wasOpen=!$('reminder-dialog').hidden;saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');if(wasOpen)setMode(reminderLayout);else fit();if(restoreFocus)(reminderReturn?.isConnected?reminderReturn:$('quick-reminder')).focus();}
+  function reminderDue(){
+    const day=$('reminder-day').value,hour=$('reminder-hour').value,minute=$('reminder-minute').value;
+    if(!/^\d{1,2}$/.test(hour)||!/^\d{1,2}$/.test(minute)||Number(hour)>23||Number(minute)>59)throw Error('Enter valid hours and minutes.');
+    const date=new Date(day+'T'+hour.padStart(2,'0')+':'+minute.padStart(2,'0'));
+    if(!Number.isFinite(date.getTime())||date.getHours()!==Number(hour)||date.getMinutes()!==Number(minute))throw Error('That local time is unavailable. Choose another time.');
+    if(date.getTime()<=Date.now())throw Error('Choose a reminder time in the future.');return date.toISOString();
+  }
+  function step(field,delta){
+    const hour=Number($('reminder-hour').value),minute=Number($('reminder-minute').value);
+    const date=new Date($('reminder-day').value+'T12:00:00Z');if(!Number.isFinite(date.getTime())||!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>23||minute<0||minute>59)return;
+    let total=hour*60+minute+delta*(field==='reminder-hour'?60:1);
+    if(total<0){total+=1440;date.setUTCDate(date.getUTCDate()-1);}if(total>=1440){total-=1440;date.setUTCDate(date.getUTCDate()+1);}
+    $('reminder-day').value=date.toISOString().slice(0,10);$('reminder-hour').value=String(Math.floor(total/60)).padStart(2,'0');$('reminder-minute').value=String(total%60).padStart(2,'0');saveDraft();
+  }
+  function renderClock(snapshot){
+    $('wall-clock').textContent=new Date(snapshot.now).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+    const due=snapshot.workspace.reminders.filter(r=>new Date(r.due)<=new Date(snapshot.now)).length;
+    $('pill-count').textContent=due+' due';$('tracking-controls').textContent=snapshot.activeAccount?'● Timer':'Timer';
+    $('tracking-controls').title=snapshot.activeAccount?'Recording for '+snapshot.activeAccount:'Show or hide recording controls';
+    $('tracking-controls').setAttribute('aria-label',(showRecording?'Hide':'Show')+' recording controls');
+  }
+  function renderRecentNotes(snapshot){
+    const list=$('recent-notes');list.replaceChildren();
+    for(const note of [...snapshot.workspace.notes].sort((a,b)=>b.updated.localeCompare(a.updated)).slice(0,3)){
+      const button=text('button','','recent-note');button.append(text('small',note.account||'Unassigned'),text('strong',caption(note)),text('span',note.body.replace(/[#>*_]/g,'').slice(0,125)));
+      button.onclick=async()=>{setMode('main');await openNote(note.id);};list.append(button);
+    }
+    if(!list.children.length)list.append(text('p','Your recent notes will appear here.','muted'));
+  }
+  for(const id of fields){$(id).addEventListener('input',saveDraft);$(id).addEventListener('change',saveDraft);}
+  for(const id of ['reminder-hour','reminder-minute']){
+    $(id).addEventListener('wheel',e=>{e.preventDefault();step(id,e.deltaY<0?1:-1);},{passive:false});
+    $(id).addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();step(id,e.key==='ArrowUp'?1:-1);}});
+  }
+  function showTracking(){ $('recording').hidden=!showRecording;$('tracking-controls').setAttribute('aria-pressed',String(showRecording));fit(); }
+  $('tracking-controls').onclick=()=>{showRecording=!showRecording;localStorage.setItem('bat-recording-controls',String(showRecording));showTracking();};
+  $('open-workspace').onclick=()=>setMode('main');
+  $('pill-quit').onclick=()=>notify('host.quit');
+  $('move-grip').onclick=e=>{if(e.detail===0)notify('host.move');};
+  for(const [id,command] of [['move-window','host.move'],['expand-window','host.expand'],['minimise-window','host.minimise']])$(id).onclick=()=>{document.querySelector('.window-menu').open=false;notify(command);};
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||$('link-dialog').open)return;
+    if(!$('reminder-dialog').hidden){e.preventDefault();closeReminder();return;}
+    const menu=document.querySelector('.window-menu');
+    if(menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}
+  });
+  const layoutObserver=new ResizeObserver(fit);layoutObserver.observe($('desktop-gadget'));layoutObserver.observe($('banner'));
+  window.batWindow={setMode,openReminder,closeReminder,reminderDue,renderClock,renderRecentNotes,clearReminderDraft(){for(const id of ['reminder-day','reminder-hour','reminder-minute'])$(id).value='';localStorage.removeItem('bat-reminder-draft');}};
+  setMode('main');showTracking();if(state){renderClock(state);renderRecentNotes(state);}
+  if(window.chrome?.webview)notify('host.ready');
+  else banner('This is the BAT development frame. Open it through the Windows host to save and record.');
+})();

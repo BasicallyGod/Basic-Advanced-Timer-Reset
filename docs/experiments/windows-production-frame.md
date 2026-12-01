@@ -1,0 +1,69 @@
+# Windows production frame progress
+
+Updated 1 December 2026. W01 status: **running development slice; acceptance gates remain open**. Relevant requirements: R01–R05, R11–R20, R29, R33–R35. Open contracts: O03/O07/O09/O11/O13.
+
+The complete Windows frame now hosts Timesheets and Notes together. A prominent reminder action opens a short action/account/exact-time form. Quick note opens the Markdown writing surface directly, without requiring a title, account or time block. The timeline remains the dashboard anchor, with a meeting lane and reminder points. Its work/meeting blocks are fictional layout examples; they are excluded from the Core ledger. Reminders precede Recent work when the lower panels stack.
+
+## Implemented boundaries
+
+`Bat.Application` validates versioned commands, stable IDs and expected note revisions. It returns a saved snapshot only after persistence succeeds. The pinned Core engine owns live recording, elapsed values and stopped sessions. The UI receives these values rather than calculating credited hours. Creating, opening, filing and writing notes does not change the timer account or start.
+
+`Bat.Persistence` writes a separate development JSON snapshot through a flushed pending file and atomic replacement, retaining the previous complete backup. An incomplete pending file is ignored on load. Corrupt primary data is preserved before backup recovery; unknown formats stop loading/writing. This is a disposable W01 format, not approval of the final Markdown/metadata or link schema under O07/O03.
+
+The UI keeps an additional recovery draft in the isolated WebView profile, tracks acknowledgement/revision state and exposes Not saved plus Retry save after a failed write. Native Quit asks the UI to flush first, then checkpoints the clock; a failed save prevents quitting. The main header and pill expose Quit. Windows close commands use the same save/checkpoint path. Native shortcuts are provisional Ctrl+Alt+N/R and report registration conflicts.
+
+Following the user's borderless direction, one native window/WebView now changes between the full workspace, compact clock pill and attached reminder drawer. The standard title bar/buttons are absent. The dotted grip and unused header space use [WebView2's native drag regions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2settings.isnonclientregionsupportenabled); the workspace edges retain native resizing. A Window menu provides keyboard movement, expand/restore and taskbar minimising. Minimise to pill preserves the workspace bounds; BAT restores the workspace. The frame retains its taskbar entry during validation. Exact placement, styling and cross-monitor behaviour remain under O09/O11.
+
+The pill shows the actual service clock, a due count and independent reminder/Quick note actions. Timer reveals the existing Core recording controls without starting/stopping recording merely by showing them. Reminder creation is an attached short action/account/day/time surface with separate typed, wheel and arrow-key hour/minute controls. Calendar rollover changes the day. Closing the drawer or switching to the full note editor preserves its isolated-profile draft across restarts. Recent-note cards reopen saved documents. This implements creation only: the existing-reminder mover, Undo and real desktop alerts remain later-stage work.
+
+The host maps packaged assets to a fixed local HTTPS origin, denies cross-origin folder access, rejects other navigation/popups and permission requests, and accepts messages only from the application document. A restrictive content policy blocks network requests and embedded frames. The bridge offers named operations; it does not expose arbitrary native script execution. WebView's profile and recovery data remain in the development root.
+
+## Development recording recovery
+
+Recording checkpoints every 15 seconds. On restart the existing Core `Recover` method records through the last acknowledged checkpoint, then pauses and surfaces a recovery notice. Closed-app time is not silently recorded. This is a conservative development recovery choice; missed-checkpoint handling and installed-app parity still need review before adoption. It does not settle O01 planned work, held remainders, resume or conflicts.
+
+## Verification
+
+The native Windows build succeeds with zero warnings and errors after a fresh dependency restore. Fourteen executable application/persistence checks cover stable note/reminder IDs, revision rejection, independent Core timing, failed-write rollback for notes and recording, exact checkpoint recovery, repeated restart without double counting, incomplete-write isolation, damaged-file recovery, unknown-format preservation and unsupported bridge commands/versions.
+
+The complete-frame browser regression uses a simulated host and covers independent reminder/note capture, immediate body focus, account/body-phrase retrieval, source-link editing, failed-save draft retention/retry, same-ID reload and 600/420-pixel layouts without page overflow. Its borderless follow-up checks replacement commands, a single-row compact control bar, retained reminder drafts through closing/switching/reload, direct full-editor capture while the recording account remains unchanged, hour arrows and minute-wheel midnight rollover. This complements the existing editor regression; it does not substitute for native evidence.
+
+Native inspection of the complete frame confirmed visible writing and an exposed editable document together, source address/caption typing with Enter Apply, 600/420 logical-pixel writing layouts, persisted note/reminder content and a deliberate save failure followed by Retry save. The initial full-frame capture exposed a real native-focus defect: a DOM caret appeared without Windows keyboard focus. The host now acknowledges an explicit focus handoff before opening the editor; immediate typing was repeated successfully. Native accessibility inspection sometimes reports a stale focused element, so the visible typed result and persisted file were checked as well.
+
+The full frame reports DeviceDpi 120 (125%) on one 3840×2560 display with a 3840×2500 work area. Its initial client size is 1375×1000 physical pixels, corresponding to 1100×800 logical pixels. After an explicit compact-window geometry/lifecycle correction, the native pill exposed Open, Reminder and Quick note buttons; clicking Open restored the main frame. Diagnostics confirmed that only the selected surface remained visible and that the pill lay within the monitor work area. This is one-monitor lifecycle evidence, not mixed-monitor validation.
+
+22 November follow-up: the main window's × and the pill's visible Quit button were each exercised in the updated native build, and both processes exited with code 0. The complete-frame browser check verifies that a failed note save produces a negative quit acknowledgement and retains the draft; retrying Quit after storage recovers saves the writing before acknowledging exit. Header controls also remain usable in the 420/600-pixel regression layouts.
+
+1 December borderless follow-up: native screenshots confirm that the standard caption/buttons are absent. Expand/restore returns to the original workspace size; dragging the right edge changed the logical width from 1100 to 1000. An initial message-based grip did not move reliably during injected dragging and was replaced with native WebView2 drag regions. The repeated grip drag moved the screen origin from (480, 480) to (571, 530) without changing size. At DeviceDpi 120, the compact pill and optional recording row fit, and the reminder drawer remains attached within the same window. The hour wheel changed 14 to 15 and the minute wheel 22 to 23. The draft survived quitting/restarting and switching directly to a full note. Typed writing was visible and saved with the same active Acme recording start/account in the persisted development snapshot. The integrated main Quit was exercised before rebuilding. These are one-monitor native checks, not a full keyboard or screen-reader assessment.
+
+The saved reminder's exact 15:23 time and stable ID were present after another process restart, alongside the note and stopped Core session. Taskbar minimise was confirmed by the native automation surface reporting the window as minimised; activation restored the same visible writing. Window → Move entered native move mode; Right moved the origin from (64, 64) to (78, 64), with Enter ending the move. Opening a reminder from the workspace now changes to the compact drawer and closing it restores the prior workspace instead of inserting the form above the timeline. In the checked display, drawer diagnostics reported 525×681 physical pixels, borderless and within the work area. Minimum sizes are DPI-scaled; final physical 1080p/mixed-DPI coverage is still outstanding.
+
+Alt+F4 exited the borderless process with code 0 through the shared quit handler. Full keyboard traversal, assistive-technology use and interrupted-save close routes still require the broader W01 acceptance run; successful individual window actions do not complete that gate.
+
+## Keyboard and accessibility validation follow-up, 1 December
+
+The follow-up uses another disposable development workspace, separate from the earlier review data and the installed application. The available environment still reports one 3840×2560 display with a 3840×2500 work area at DeviceDpi 120. No display configuration was changed and no second monitor was simulated as proof of mixed-DPI behaviour.
+
+| Check | Result and limits |
+| --- | --- |
+| Frame keyboard regression | Passed with a simulated host: Enter opens Quick note; F6 leaves the editor for its title and returns; Tab reaches account and window-menu actions; keyboard close returns focus from the reminder drawer. Escape dismisses the Window menu and restores summary focus. |
+| Competing capture requests | A real focus-order defect was reproduced in the browser check: a late reminder-focus reply could reopen its drawer over a newer note request. Request sequencing now ignores that stale reply. The regression also verifies that the reminder draft survives. Native repetition of this fix remains outstanding. |
+| Editor and save/recovery checks | The production editor component passes list amendment, source-link editing, formatting Undo, selection/F6 restoration and immediate capture. All 14 application/persistence/Core checks pass, including failed-write rollback and checkpoint recovery. These are separate from native UI input. |
+| Native build | Updated Windows frame builds with zero warnings and errors. No new package or production storage format was introduced. |
+| Native capture with Narrator running | Ctrl+Alt+N opened the full editor; a caret and the named editable document were exposed. This alone does not prove spoken announcements or reliable screen-reader writing. |
+| Narrator reading | Attempted with installed Narrator 10.0.26100.9949. Narrator and its command window started, but capturing Narrator's accessibility tree stalled; later BAT activation reported `failed to activate captured window`. Screenshot-only capture of the command window succeeded, but automated close input did not close it. Speech recap/output and the reading/writing scenario remain **unverified**, not passed or attributed to a BAT defect. A manual Narrator-close step was requested. |
+| Native quit during failed save | Prepared the isolated failure marker, but desktop input became blocked before writing or attempting Quit. The unused marker was removed. Existing mocked-host quit/failure and service rollback checks pass; this new native exercise remains **not run**. |
+| Physical 1080p / mixed DPI | **Unavailable in this environment.** Existing compact logical-width checks and 125% screenshots are useful evidence but do not replace these display tests. |
+
+The other keyboard defect found in this run was Window-menu Escape dismissal. Both fixes are covered by the expanded frame regression. The run has not completed W01 or its screen-reader gate. Narrator cleanup and the remaining native input checks need to resume once desktop control is available.
+
+## Remaining acceptance work
+
+- Real screen-reader reading/writing, full clipboard/IME/keyboard coverage, renderer failure/reload and long-document performance.
+- Physical 1080p work-area fit and mixed-DPI movement; compact logical widths alone do not establish these.
+- Native CI with authorised private Core access. The workflow builds/checks this frame when its existing private-Core gate is enabled; a skipped job is not native CI evidence.
+- Review final document/metadata/recovery contracts before production storage. Older revision-mismatched local drafts are preserved but currently only reported, rather than offered through a complete conflict/recovery interface.
+- Finish window placement, pill styling, single-instance activation, capture defaults and shortcut decisions under O09/O11. A second launch currently reports the existing workspace instead of activating it.
+- Complete the remaining W01 interaction demonstration in the final build and review its visual direction with the user. Extend the individual window-menu/taskbar/close checks to full keyboard traversal, interrupted saves and display changes. Later Add time/direct manipulation, existing-reminder wheel mover, desktop alerts, Notes organisation/relationships, migration and handoff stages remain in the implementation plan.
+
+See [build and recovery instructions](../../src/README.md) and the [implementation plan](../implementation-plan.md). No installed BAT data has been read or migrated by this frame.
