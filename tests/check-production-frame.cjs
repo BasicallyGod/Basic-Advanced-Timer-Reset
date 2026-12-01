@@ -121,8 +121,35 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));await page.keyboard.insertText('Direct capture from the pill');
     await page.waitForFunction(()=>document.getElementById('save-status').textContent==='Saved on this device');
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).activeAccount),'Acme');
-    await page.reload();await page.locator('#quick-reminder').click();assert.equal(await page.getByLabel('What needs your attention?').inputValue(),'Keep this attached draft');
+    await page.reload();await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});assert.equal(await page.getByLabel('What needs your attention?').inputValue(),'Keep this attached draft');
+    // Keyboard routes must remain available after removing the native title bar.
+    await page.keyboard.press('Escape');assert.equal(await page.locator('main').isVisible(),true);
+    await page.locator('#quick-note').focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
+    await page.keyboard.insertText('Keyboard review note');await page.keyboard.press('F6');
+    assert(await page.locator('#note-title').evaluate(el=>el===document.activeElement),'F6 must leave the editor');
+    await page.keyboard.press('Tab');assert(await page.locator('#note-account').evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('F6');await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
+    await page.locator('.window-menu summary').focus();await page.keyboard.press('Enter');await page.keyboard.press('Tab');
+    assert(await page.locator('#move-window').evaluate(el=>el===document.activeElement));await page.keyboard.press('Enter');
+    assert(await page.evaluate(()=>commands.some(c=>c.type==='host.move')));
+    await page.locator('.window-menu summary').focus();await page.keyboard.press('Space');await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.window-menu').getAttribute('open'),null,'Escape must dismiss the window menu');
+    await page.locator('.window-menu summary').focus();await page.keyboard.press('Space');
+    await writing.focus();await page.keyboard.press('Control+k');await page.locator('#link-dialog').waitFor({state:'visible'});
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#link-dialog').isVisible(),false,'Escape must close the active dialog before a background menu');
+    await page.keyboard.press('Escape');assert.equal(await page.locator('.window-menu').getAttribute('open'),null);
+    await page.locator('#quick-reminder').focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.activeElement===document.getElementById('reminder-action'));
+    await page.keyboard.press('Shift+Tab');assert(await page.locator('#cancel-reminder').evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Enter');assert(await page.locator('#quick-reminder').evaluate(el=>el===document.activeElement));
+    // A late reminder-focus reply must not reopen its drawer over a newer note capture.
+    await page.evaluate(()=>{document.getElementById('quick-reminder').click();document.getElementById('quick-note').click();});
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
+    assert.equal(await page.locator('#reminder-dialog').isVisible(),false);
+    await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
+    assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');await page.keyboard.press('Escape');
     assert.deepEqual(errors,[]);
-    console.log('PASS: complete frame direct capture, retrieval, link editing, failure draft/retry, stable restart identity, independent recording, save-gated quitting, borderless replacement commands, attached draft retention, hour/minute rollover and 600/420px layouts. Host is mocked; native evidence remains separate.');
+    console.log('PASS: complete frame capture, retrieval, links, failure/retry, restart identity, independent recording, save-gated quitting, attached drafts, time rollover, keyboard shell/editor/drawer routes, competing capture focus and 600/420px layouts. Host is mocked; native evidence remains separate.');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

@@ -40,6 +40,23 @@ The saved reminder's exact 15:23 time and stable ID were present after another p
 
 Alt+F4 exited the borderless process with code 0 through the shared quit handler. Full keyboard traversal, assistive-technology use and interrupted-save close routes still require the broader W01 acceptance run; successful individual window actions do not complete that gate.
 
+## Keyboard and accessibility validation follow-up, 1 December
+
+The follow-up uses another disposable development workspace, separate from the earlier review data and the installed application. The available environment still reports one 3840×2560 display with a 3840×2500 work area at DeviceDpi 120. No display configuration was changed and no second monitor was simulated as proof of mixed-DPI behaviour.
+
+| Check | Result and limits |
+| --- | --- |
+| Frame keyboard regression | Passed with a simulated host: Enter opens Quick note; F6 leaves the editor for its title and returns; Tab reaches account and window-menu actions; keyboard close returns focus from the reminder drawer. Escape dismisses the Window menu and restores summary focus. |
+| Competing capture requests | A real focus-order defect was reproduced in the browser check: a late reminder-focus reply could reopen its drawer over a newer note request. Request sequencing now ignores that stale reply. The regression also verifies that the reminder draft survives. Native repetition of this fix remains outstanding. |
+| Editor and save/recovery checks | The production editor component passes list amendment, source-link editing, formatting Undo, selection/F6 restoration and immediate capture. All 14 application/persistence/Core checks pass, including failed-write rollback and checkpoint recovery. These are separate from native UI input. |
+| Native build | Updated Windows frame builds with zero warnings and errors. No new package or production storage format was introduced. |
+| Native capture with Narrator running | Ctrl+Alt+N opened the full editor; a caret and the named editable document were exposed. This alone does not prove spoken announcements or reliable screen-reader writing. |
+| Narrator reading | Attempted with installed Narrator 10.0.26100.9949. Narrator and its command window started, but capturing Narrator's accessibility tree stalled; later BAT activation reported `failed to activate captured window`. Screenshot-only capture of the command window succeeded, but automated close input did not close it. Speech recap/output and the reading/writing scenario remain **unverified**, not passed or attributed to a BAT defect. A manual Narrator-close step was requested. |
+| Native quit during failed save | Prepared the isolated failure marker, but desktop input became blocked before writing or attempting Quit. The unused marker was removed. Existing mocked-host quit/failure and service rollback checks pass; this new native exercise remains **not run**. |
+| Physical 1080p / mixed DPI | **Unavailable in this environment.** Existing compact logical-width checks and 125% screenshots are useful evidence but do not replace these display tests. |
+
+The other keyboard defect found in this run was Window-menu Escape dismissal. Both fixes are covered by the expanded frame regression. The run has not completed W01 or its screen-reader gate. Narrator cleanup and the remaining native input checks need to resume once desktop control is available.
+
 ## Remaining acceptance work
 
 - Real screen-reader reading/writing, full clipboard/IME/keyboard coverage, renderer failure/reload and long-document performance.

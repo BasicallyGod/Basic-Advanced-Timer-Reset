@@ -4,6 +4,7 @@ const pending = new Map();
 let state, current = null, dirty = false, saving = null, editSequence = 0, saveTimer;
 let view = 'timesheets', range = 'full', allReminders = false, linkReturn;
 let captureBusy = false;
+let captureSequence = 0;
 let saveError = '';
 function banner(message) { $('banner').textContent = message; $('banner').hidden = !message; }
 function post(type, payload = {}) {
@@ -119,8 +120,10 @@ async function openNote(id) {
 }
 async function capture(kind) {
   if (!state || captureBusy) return;
+  const sequence = ++captureSequence;
   if (kind === 'reminder') {
     try { await post('host.focus'); } catch(e) { banner(e.message); return; }
+    if (sequence !== captureSequence) return;
     window.batWindow.openReminder(); return;
   }
   captureBusy = true;

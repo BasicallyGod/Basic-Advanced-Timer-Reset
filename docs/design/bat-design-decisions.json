@@ -2,12 +2,22 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-01",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.23",
+  "specificationVersion": "1.24",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "windows-keyboard-validation-followup",
+      "status": "browser_fixes_verified_native_accessibility_gates_open",
+      "date": "2026-12-01",
+      "requirements": ["R03", "R05", "R29", "R34", "R35"],
+      "findings": "Rapidly switching reminder capture to Quick note could apply a stale focus reply; a request sequence now prevents the older drawer from reopening. Escape now dismisses the Window menu and returns focus to its summary.",
+      "evidence": "Expanded mocked-host keyboard/capture checks, production editor component checks and all 14 application/recovery/Core checks pass. The native build has zero warnings/errors.",
+      "limits": "Narrator launched and its command window appeared, but its accessibility capture stalled and desktop activation/close automation failed. Spoken reading is not verified. Only one 125% display is available; physical 1080p/mixed DPI and the new native interrupted-save quit exercise remain unverified.",
+      "report": "docs/experiments/windows-production-frame.md"
+    },
     {
       "id": "borderless-windows-connected-capture",
       "status": "borderless_direction_confirmed_native_slice_under_review",

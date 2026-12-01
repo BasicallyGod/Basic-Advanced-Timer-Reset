@@ -62,7 +62,12 @@
   $('pill-quit').onclick=()=>notify('host.quit');
   $('move-grip').onclick=e=>{if(e.detail===0)notify('host.move');};
   for(const [id,command] of [['move-window','host.move'],['expand-window','host.expand'],['minimise-window','host.minimise']])$(id).onclick=()=>{document.querySelector('.window-menu').open=false;notify(command);};
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reminder-dialog').hidden){e.preventDefault();closeReminder();}});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||$('link-dialog').open)return;
+    if(!$('reminder-dialog').hidden){e.preventDefault();closeReminder();return;}
+    const menu=document.querySelector('.window-menu');
+    if(menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}
+  });
   const layoutObserver=new ResizeObserver(fit);layoutObserver.observe($('desktop-gadget'));layoutObserver.observe($('banner'));
   window.batWindow={setMode,openReminder,closeReminder,reminderDue,renderClock,renderRecentNotes,clearReminderDraft(){for(const id of ['reminder-day','reminder-hour','reminder-minute'])$(id).value='';localStorage.removeItem('bat-reminder-draft');}};
   setMode('main');showTracking();if(state){renderClock(state);renderRecentNotes(state);}

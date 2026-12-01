@@ -1,6 +1,6 @@
 # Basic’s Advanced Timer Design Specification
 
-**Version 1.23 · 1 December 2026 · Working specification**
+**Version 1.24 · 1 December 2026 · Working specification**
 
 BAT combines dependable time recording and timesheet review with a capable, searchable notes library. Accounts and reminders connect those workflows. Each workspace must remain useful independently, and the shared working-day timeline must keep recorded work and outstanding reminders understandable together.
 
@@ -97,6 +97,8 @@ Feedback from continued use of the Store version on 24 November reinforces fast 
 The `bat-gadget.html` browser comparison now joins those surfaces. BAT tucks away/restores the workspace; Reminder expands an attached action/account/day/time drawer; the timer icon reveals optional recording controls. Cancel and switching to Quick note retain the reminder draft. Saving a reminder updates the same queue/marker records without creating a note. Recent-note cards reopen existing documents, including newly captured writing. Hour/minute wheel and arrow keys, direct typing, midnight rollover, draft restoration, reduced motion and 320–1024 pixel layouts have browser checks. The clock is fictional and fixed, and the elapsed recording display is a presentation simulation. Native attachment, monitor placement, global focus and actual recording integration remain gates; this comparison does not accept the final pill or dashboard design.
 
 The Windows development frame now explores the same connection using one WebView and one borderless native window. It changes size between workspace, pill and attached reminder drawer, retaining the editor and capture draft. Its clock and optional recording controls use the existing C# service; short reminder records and full notes remain separate. A Window menu supplies move, expand/restore and taskbar minimising, with separate visible pill and Quit actions. See the [native evidence and remaining limits](../experiments/windows-production-frame.md). This remains W01 development evidence; desktop alerts, production storage, final styling and the remaining display/accessibility gates are not implied.
+
+The keyboard follow-up found and corrected two implementation defects: a delayed reminder-focus reply could reopen its drawer after a newer Quick note request, and Escape did not dismiss the Window menu. The browser regression now checks competing capture requests, editor/shell F6 handoff and keyboard menu/drawer focus return. These uphold R03/R05/R29 rather than settling new capture policy. The attempted Narrator run and the single available display do not close the screen-reader or mixed-DPI gates; their exact limits are in the evidence report.
 
 ## 5 Time entry and timeline interaction
 
@@ -423,5 +425,6 @@ These references inform navigation, search and writing patterns. Their full feat
 | 1.21 | 24 November 2026 | Recorded Store-use feedback: explore a timeline-led landing without a permanent account column, recent-note previews, clock/optional-timer presentation and attached pill drawers. Reaffirmed immediate precise reminder capture. Layout, timer redesign and gadget-like expansion remain proposals under O09/O11; live tracking and independent Notes workflows remain supported. |
 | 1.22 | 24 November 2026 | Added the connected pill/dashboard comparison, preserving the earlier references. Browser checks cover independent reminder/note capture, retained drafts, exact wheel/typed times, date rollover, recent-note reopening, recording-context continuity and compact/reduced-motion layouts. Native gadget behaviour and final presentation remain unaccepted. |
 | 1.23 | 1 December 2026 | Confirmed removal of standard Windows title-bar controls with integrated movement, resizing, expand/restore, minimise and visible save-gated Quit. Added the native connected-window development slice, attached exact reminder capture, retained drafts, independent full-editor Quick note and real Core clock/recording context. W01 acceptance, final styling and reminder delivery remain gated. |
+| 1.24 | 1 December 2026 | Recorded the keyboard validation follow-up and fixes for delayed capture focus and Window-menu Escape dismissal. Expanded browser keyboard checks pass; the production editor and 14 application/recovery checks pass. Narrator automation and unavailable mixed-DPI hardware leave those native gates open. |
 
 For future changes, update the affected requirement and its status, resolve or add the relevant open decision, revise the affected validation scenario and add a brief revision entry. If a prototype temporarily diverges, label the experiment and its intended test rather than silently changing the governing rule.
