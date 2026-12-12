@@ -2,12 +2,26 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.27",
+  "specificationVersion": "1.28",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "meetings-and-work-one-block",
+      "date": "2026-12-12",
+      "status": "confirmed_product_model_implementation_contracts_open",
+      "requirements": [
+        "R01",
+        "R02",
+        "R06",
+        "R08",
+        "R10"
+      ],
+      "decision": "Merge meetings and ordinary timeline blocks into one user-facing block and shared creation, editing, moving and resizing flow. Meeting adds time-treatment and repeat options. Logging a reservation must not create a duplicate work block; preserve identity and links.",
+      "limits": "This clarifies product intent, not a new schema or a claim that authoritative native editing and recurring-series handling are implemented."
+    },
     {
       "id": "restore-desktop-character-and-writing-space",
       "date": "2026-12-12",
