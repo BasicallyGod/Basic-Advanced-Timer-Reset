@@ -4,10 +4,13 @@
   const fields=['reminder-action','reminder-account','reminder-day','reminder-hour','reminder-minute'];
   $('recording-slot').append($('recording')); $('reminder-slot').append($('reminder-dialog'));
   function fit(){
+    const menu=document.querySelector('.window-menu');menu.querySelector('div').style.top=mode==='pill'?$('desktop-gadget').getBoundingClientRect().height+'px':'';
     if(mode==='main')return;
-    notify('host.layout',{mode:$('reminder-dialog').hidden?showRecording?'tracking':'pill':'drawer',height:Math.ceil($('desktop-gadget').getBoundingClientRect().height+($('banner').hidden?0:$('banner').getBoundingClientRect().height)+12)});
+    const menuBottom=menu.open?menu.querySelector('div').getBoundingClientRect().bottom:0;
+    notify('host.layout',{mode:$('reminder-dialog').hidden?showRecording?'tracking':'pill':'drawer',height:Math.ceil(Math.max($('desktop-gadget').getBoundingClientRect().height,menuBottom)+($('banner').hidden?0:$('banner').getBoundingClientRect().height)+12)});
   }
   function setMode(value){
+    document.querySelector('.window-menu').open=false;
     mode=value==='main'?'main':'pill';document.body.dataset.windowMode=mode;
     if(mode==='main'&&!$('reminder-dialog').hidden){saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');}
     if(mode==='main')notify('host.layout',{mode:'main'});else fit();
@@ -18,9 +21,10 @@
     if($('reminder-dialog').hidden)reminderLayout=mode;
     reminderReturn=returnFocus;
     if(!$('reminder-day').value){const date=new Date(Date.now()+30*60000);const value=localDate(date);$('reminder-day').value=value.slice(0,10);$('reminder-hour').value=value.slice(11,13);$('reminder-minute').value=value.slice(14,16);}
-    $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');setMode('pill');$('reminder-action').focus();
+    document.querySelector('.window-menu').open=false;
+    $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');fit();$('reminder-action').focus();
   }
-  function closeReminder(restoreFocus=true){const wasOpen=!$('reminder-dialog').hidden;saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');if(wasOpen)setMode(reminderLayout);else fit();if(restoreFocus)(reminderReturn?.isConnected?reminderReturn:$('quick-reminder')).focus();}
+  function closeReminder(restoreFocus=true){const wasOpen=!$('reminder-dialog').hidden;saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');if(wasOpen&&mode==='pill')setMode(reminderLayout);else fit();if(restoreFocus)(reminderReturn?.isConnected?reminderReturn:$('quick-reminder')).focus();}
   function reminderDue(){
     const day=$('reminder-day').value,hour=$('reminder-hour').value,minute=$('reminder-minute').value;
     if(!/^\d{1,2}$/.test(hour)||!/^\d{1,2}$/.test(minute)||Number(hour)>23||Number(minute)>59)throw Error('Enter valid hours and minutes.');
@@ -36,7 +40,9 @@
     $('reminder-day').value=date.toISOString().slice(0,10);$('reminder-hour').value=String(Math.floor(total/60)).padStart(2,'0');$('reminder-minute').value=String(total%60).padStart(2,'0');saveDraft();
   }
   function renderClock(snapshot){
-    $('wall-clock').textContent=new Date(snapshot.now).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+    $('wall-clock').textContent=new Date(snapshot.now).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    $('presence-label').textContent=snapshot.activeAccount?'Recording · '+snapshot.activeAccount:'Your working day';
+    $('desktop-gadget').classList.toggle('is-recording',!!snapshot.activeAccount);
     const due=snapshot.workspace.reminders.filter(r=>new Date(r.due)<=new Date(snapshot.now)).length;
     $('pill-count').textContent=due+' due';$('pill-count').hidden=!due;
     $('tracking-controls').classList.toggle('active',!!snapshot.activeAccount);
@@ -47,8 +53,8 @@
     for(const note of snapshot.workspace.notes.filter(n=>n.title.trim()||n.body.trim()).sort((a,b)=>b.updated.localeCompare(a.updated)).slice(0,3)){
       const button=text('button','','recent-note');
       const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');glyph.classList.add('icon');glyph.setAttribute('aria-hidden','true');const use=document.createElementNS(glyph.namespaceURI,'use');use.setAttribute('href','#i-note');glyph.append(use);
-      const title=caption(note),plain=note.body.replace(/[#>*_]/g,'').trim(),snippet=plain.startsWith(title)?plain.slice(title.length).trim():plain;
-      button.append(glyph);if(note.account)button.append(text('small',note.account));button.append(text('strong',title));if(snippet)button.append(text('span',snippet.slice(0,125)));
+      const title=caption(note),plain=note.body.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/^[#>*-]+\s*/gm,'').replace(/[*_]/g,'').replace(/\s+/g,' ').trim(),snippet=plain.startsWith(title)?plain.slice(title.length).trim():plain;
+      button.append(glyph);if(note.account)button.append(text('small',note.account));button.append(text('strong',title));if(snippet)button.append(text('span',snippet.slice(0,240)));
       button.onclick=async()=>{setMode('main');await openNote(note.id);};list.append(button);
     }
     if(!list.children.length)list.append(text('p','No notes yet.','muted'));
@@ -61,7 +67,8 @@
   function showTracking(){ $('recording').hidden=!showRecording;$('tracking-controls').setAttribute('aria-pressed',String(showRecording));if(state)renderClock(state);fit(); }
   $('tracking-controls').onclick=()=>{showRecording=!showRecording;localStorage.setItem('bat-recording-controls',String(showRecording));showTracking();};
   $('open-workspace').onclick=()=>setMode('main');
-  $('pill-quit').onclick=()=>notify('host.quit');
+  $('pill-quit').onclick=()=>{document.querySelector('.window-menu').open=false;notify('host.quit');};
+  document.querySelector('.window-menu').addEventListener('toggle',fit);
   $('move-grip').onclick=e=>{if(e.detail===0)notify('host.move');};
   for(const [id,command] of [['move-window','host.move'],['expand-window','host.expand'],['minimise-window','host.minimise']])$(id).onclick=()=>{document.querySelector('.window-menu').open=false;notify(command);};
   document.addEventListener('keydown',e=>{

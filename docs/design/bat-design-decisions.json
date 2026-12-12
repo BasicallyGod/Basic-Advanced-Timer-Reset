@@ -2,12 +2,29 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.26",
+  "specificationVersion": "1.27",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "restore-desktop-character-and-writing-space",
+      "date": "2026-12-12",
+      "status": "user_feedback_implemented_for_review",
+      "requirements": [
+        "R03",
+        "R05",
+        "R07",
+        "R18",
+        "R19",
+        "R28",
+        "R29"
+      ],
+      "decision": "Descriptions are optional. Keep dashboard reminder capture in place. Restore a prominent live clock, put pill Quit behind its menu, and make Notes a continuous full-height page with optional floating tools. Review the dashboard with substantial fictional data.",
+      "evidence": "Mocked-host capture/geometry, blank-description, editor sizing/hint and formatting regressions pass. Native findings and remaining gates are recorded in the production-frame report.",
+      "limits": "Visual direction still needs user review. Fictional timeline blocks do not enter the ledger; no authoritative manual accounting or recurrence is implemented."
+    },
     {
       "id": "quiet-desktop-shared-meeting-timeline",
       "date": "2026-12-12",

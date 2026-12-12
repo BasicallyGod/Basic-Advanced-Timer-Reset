@@ -6,6 +6,13 @@
     {id:'launch',start:10.5,end:11.5,account:'Beacon',title:'Launch planning'},
     {id:'strategy',start:12,end:12.75,account:'Northstar',title:'Strategy'},
     {id:'copy',start:14,end:15.5,account:'Acme',title:'Approval copy'},
+    {id:'admin',start:8.5,end:9,account:'Agency time',title:'Team planning'},
+    {id:'media',start:10.25,end:10.75,account:'Acme',title:'Media engagement'},
+    {id:'review',start:11.5,end:12,account:'Beacon',title:'Copy review'},
+    {id:'lunch',start:12.75,end:13.25,account:'Agency time',title:'Internal catch-up',meeting:true,credit:'work'},
+    {id:'research',start:13.25,end:14,account:'Northstar',title:'Audience research'},
+    {id:'followup',start:15.5,end:16,account:'Beacon',title:'Press office'},
+    {id:'tomorrow',start:16,end:17,account:'Acme',title:'Launch preparation'},
     {id:'call',start:14+5/60,end:14+50/60,account:'Acme',title:'Client call',meeting:true,credit:'reservation',repeat:'weekly'}
   ];
   let zoom=1,selected=null,from=8,to=18,entryReturn;
@@ -32,17 +39,17 @@
     for(const entry of [...entries].sort((a,b)=>a.start-b.start||a.end-b.end||a.id.localeCompare(b.id))){
       let row=rowEnds.findIndex(end=>end<=entry.start);if(row<0)row=rowEnds.length;rowEnds[row]=entry.end;
       const block=text('button','','block'+(entry.credit==='reservation'?' reservation':''));
-      block.style.left=(entry.start-from)/(to-from)*100+'%';block.style.width=`calc(${(entry.end-entry.start)/(to-from)*100}% - 5px)`;block.style.top=8+row*50+'px';
+      block.style.left=(entry.start-from)/(to-from)*100+'%';block.style.width=`calc(${(entry.end-entry.start)/(to-from)*100}% - 5px)`;block.style.top='calc(8px + '+row+' * var(--work-row-height))';
       const [edge,fill]=colour(entry.account);block.style.setProperty('--block-edge',edge);block.style.setProperty('--block-fill',fill);
       const heading=text('strong','');if(entry.meeting)heading.append(icon('meeting'));heading.append(document.createTextNode(entry.account));
-      block.append(heading,text('small',entry.title));if(entry.repeat==='weekly')block.append(text('span','↻','repeat-mark'));
+      block.append(heading,text('small',entry.title||time(entry.start)+'–'+time(entry.end)));if(entry.repeat==='weekly')block.append(text('span','↻','repeat-mark'));
       const kind=entry.meeting?' · Meeting · '+(entry.credit==='reservation'?'Reservation':'Count as work'):'';
-      block.setAttribute('aria-label',entry.account+' · '+entry.title+' · '+time(entry.start)+'–'+time(entry.end)+kind+(entry.repeat==='weekly'?' · Weekly':'')+' · Preview');
+      block.setAttribute('aria-label',entry.account+(entry.title?' · '+entry.title:'')+' · '+time(entry.start)+'–'+time(entry.end)+kind+(entry.repeat==='weekly'?' · Weekly':'')+' · Preview');
       block.setAttribute('aria-pressed',String(selected===entry.id));
-      block.onclick=()=>{selected=entry.id;$('selection').hidden=false;$('selection').textContent=entry.account+' · '+entry.title+' · '+time(entry.start)+'–'+time(entry.end)+kind+(entry.repeat==='weekly'?' · Weekly':'');for(const other of $('work-track').querySelectorAll('.block'))other.setAttribute('aria-pressed',String(other===block));};
+      block.onclick=()=>{selected=entry.id;$('selection').hidden=false;$('selection').textContent=entry.account+(entry.title?' · '+entry.title:'')+' · '+time(entry.start)+'–'+time(entry.end)+kind+(entry.repeat==='weekly'?' · Weekly':'');for(const other of $('work-track').querySelectorAll('.block'))other.setAttribute('aria-pressed',String(other===block));};
       $('work-track').append(block);
     }
-    $('work-track').style.height=Math.max(1,rowEnds.length)*50+16+'px';
+    $('work-track').style.height='calc('+Math.max(1,rowEnds.length)+' * var(--work-row-height) + 16px)';
     const now=text('span','','now-line');now.id='timeline-now';now.setAttribute('aria-hidden','true');$('work-track').append(now);updateNow(state?.now);
     // Nearby reminder points share a compact marker, rather than forming another stack.
     const clusters=[],width=$('reminder-track').clientWidth||600;
@@ -78,10 +85,9 @@
     const meeting=$('entry-meeting').checked,credit=meeting?document.querySelector('[name="meeting-credit"]:checked')?.value:'work';
     if(!credit){$('entry-error').textContent='Choose how this meeting counts.';return;}
     const entry={id:crypto.randomUUID(),account:$('entry-account').value,title:$('entry-description').value.trim(),start,end,meeting,credit,repeat:meeting?$('entry-repeat').value:'none'};
-    if(!entry.title){$('entry-error').textContent='Add a short description.';return;}
     entries.push(entry);selected=entry.id;
     if(meeting)try{if($('remember-meeting-choice').checked)localStorage.setItem(preferenceKey,credit);else localStorage.removeItem(preferenceKey);}catch{banner('The meeting preference could not be remembered.');}
-    $('selection').hidden=false;$('selection').textContent=entry.account+' · '+entry.title+' · '+time(start)+'–'+time(end)+(meeting?' · Meeting · '+(credit==='work'?'Count as work':'Reservation'):'')+(entry.repeat==='weekly'?' · Weekly':'');
+    $('selection').hidden=false;$('selection').textContent=entry.account+(entry.title?' · '+entry.title:'')+' · '+time(start)+'–'+time(end)+(meeting?' · Meeting · '+(credit==='work'?'Count as work':'Reservation'):'')+(entry.repeat==='weekly'?' · Weekly':'');
     render();closeEntry();
   };
   window.batTimeline={render,updateNow};if(state)render();

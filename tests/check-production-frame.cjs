@@ -42,7 +42,11 @@ const server=http.createServer((req,res)=>{
     });
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
     await page.getByRole('button',{name:'Show recording controls',exact:true}).click();await page.getByRole('button',{name:'Start recording',exact:true}).click();
+    const layoutBefore=await page.evaluate(()=>commands.filter(c=>c.type==='host.layout').length);
     await page.getByRole('button',{name:'+ Reminder',exact:false}).click();
+    await page.locator('#reminder-dialog').waitFor({state:'visible'});
+    assert.equal(await page.locator('main').isVisible(),true,'Dashboard capture must retain its workspace');
+    assert.equal(await page.evaluate(()=>commands.filter(c=>c.type==='host.layout').length),layoutBefore,'Dashboard reminder must not request compact geometry');
     await page.getByLabel('What needs your attention?').fill('Chase campaign approval');
     await page.locator('#reminder-form').getByLabel('Account',{exact:true}).selectOption('Beacon');
     const future=new Date(Date.now()+2*3600000),local=new Date(future.getTime()-future.getTimezoneOffset()*60000).toISOString();
@@ -107,9 +111,10 @@ const server=http.createServer((req,res)=>{
     await page.locator('.window-menu summary').click();await page.getByRole('button',{name:'Expand / restore',exact:true}).click();
     assert(await page.evaluate(()=>commands.some(c=>c.type==='host.expand')));
     await page.locator('#compact').click();
-    assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.getByRole('button',{name:'Quit BAT',exact:true}).isVisible(),true);
+    assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.getByRole('button',{name:'Quit BAT',exact:true}).isVisible(),false,'Pill Quit belongs behind its menu');
+    await page.locator('.window-menu summary').click();assert.equal(await page.getByRole('button',{name:'Quit BAT',exact:true}).isVisible(),true);await page.keyboard.press('Escape');
     assert(await page.evaluate(()=>{const bar=document.getElementById('app-header');return bar.scrollWidth<=bar.clientWidth;}),'compact controls must fit in one row');
-    assert((await page.locator('#wall-clock').textContent()).trim());
+    assert.match((await page.locator('#wall-clock').textContent()).trim(),/\d{2}:\d{2}:\d{2}/,'The live clock includes seconds');
     await page.locator('#quick-reminder').click();await page.getByLabel('What needs your attention?').fill('Keep this attached draft');
     const hourBefore=Number(await page.getByLabel('Reminder hour',{exact:true}).inputValue());
     await page.getByLabel('Reminder hour',{exact:true}).press('ArrowUp');assert.equal(Number(await page.getByLabel('Reminder hour',{exact:true}).inputValue()),(hourBefore+1)%24);
@@ -151,6 +156,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('#reminder-dialog').isVisible(),false);
     await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
     assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');
+    await page.keyboard.press('Escape');await page.locator('#compact').click();await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
     await page.locator('#open-workspace').click();
     assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#reminder-dialog').isVisible(),false,'Opening the workspace must stow its drawer');
     await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
@@ -168,6 +174,10 @@ const server=http.createServer((req,res)=>{
     assert(await page.evaluate(()=>document.getElementById('timeline').scrollWidth>document.getElementById('timeline-scroll').clientWidth));
     assert.equal(await meeting.getAttribute('aria-pressed'),'true');
     await page.getByRole('button',{name:'Zoom out',exact:true}).click();
+    await page.locator('#add-time').click();await page.locator('#entry-start').fill('17:10');await page.locator('#entry-end').fill('17:25');
+    await page.getByRole('button',{name:'Place block',exact:true}).click();
+    assert.equal(await page.locator('#entry-dialog').isVisible(),false,'A blank description must not block time entry');
+    assert.equal(await page.getByRole('button',{name:/Acme.*17:10–17:25/}).count(),1);
     // Meeting treatment is an explicit option, with a reversible remembered choice.
     await page.locator('#add-time').click();await page.locator('#entry-description').fill('Launch catch-up');
     await page.locator('#entry-start').fill('14:05');await page.locator('#entry-end').fill('14:35');
@@ -194,10 +204,34 @@ const server=http.createServer((req,res)=>{
       await page.setViewportSize({width,height:720});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Quiet frame overflow at '+width);
       assert.equal(await page.getByRole('button',{name:'Quit',exact:true}).isVisible(),true);
+      assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),'Dashboard must scroll within its content areas');
       if(width<700)assert(await page.locator('.reminder-surface').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('.notes-peek').getBoundingClientRect().top));
       if(process.env.BAT_FRAME_SCREENSHOTS){fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});await page.screenshot({path:path.join(root,'artifacts','quiet-frame-'+width+'.png')});}
     }
+    // The writing surface fills the viewport and its floating tools stay inside it.
+    await page.locator('#quick-note').click();await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]')&&document.querySelector('.toastui-editor-ww-container [contenteditable]').classList.contains('is-empty'));
+    await page.locator('#note-title').focus();assert(await writing.evaluate(el=>el.classList.contains('is-empty')));
+    for(const width of [420,1100]){
+      await page.setViewportSize({width,height:900});
+      const bounds=await writing.boundingBox();assert(bounds.y+bounds.height>=800,'Blank writing area must reach the lower window');
+      await page.locator('#format-toggle').click();const bar=await page.locator('#format-bar').boundingBox();assert(bar&&bar.y+bar.height<=900&&bar.y>760&&bar.x>=0,'Floating formatting must stay near the window bottom');
+      await page.locator('#format-toggle').click();
+    }
+    await writing.click({position:{x:20,y:350}});await page.keyboard.insertText('Written on the blank page');
+    assert.equal(await writing.evaluate(el=>el.classList.contains('is-empty')),false);
+    assert(!(await page.evaluate(()=>bat.snapshot().body)).includes('A thought, a conversation'));
+    await page.setViewportSize({width:420,height:720});await writing.focus();await page.keyboard.press('Control+End');await page.keyboard.insertText(('\nA little more room to write.').repeat(40));
+    assert(await page.locator('.writing-pane').evaluate(el=>el.clientHeight>0&&el.scrollHeight>el.clientHeight&&el.getBoundingClientRect().bottom<=innerHeight+12),'Long narrow notes must scroll inside the writing pane');
+    await page.evaluate(()=>batFrame.flush());
+    if(process.env.BAT_FRAME_DEMO_DATA){
+      const workspace=JSON.parse(fs.readFileSync(process.env.BAT_FRAME_DEMO_DATA,'utf8'));
+      await page.evaluate(workspace=>{const snapshot={workspace,activeAccount:null,elapsedSeconds:0,now:new Date().toISOString(),notice:null};localStorage.setItem('test-host',JSON.stringify(snapshot));batFrame.receive({data:{type:'state',payload:snapshot}});batFrame.receive({data:{type:'sampleWorkspace',payload:true}});},workspace);
+      await page.getByRole('button',{name:'Timesheets',exact:true}).click();
+      for(const [width,height] of [[900,620],[1200,900],[420,720]]){await page.setViewportSize({width,height});await page.screenshot({path:path.join(root,'artifacts','character-dashboard-'+width+'.png')});}
+      await page.setViewportSize({width:1100,height:850});await page.locator('.recent-note').first().click();await page.waitForFunction(()=>bat.snapshot().body.includes('A neighbourhood launch'));await page.screenshot({path:path.join(root,'artifacts','character-writing.png')});
+      await page.locator('#compact').click();await page.setViewportSize({width:420,height:200});await page.screenshot({path:path.join(root,'artifacts','character-pill.png')});
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS: complete frame capture, retrieval, links, failure/retry, restart identity, independent recording, save-gated quitting, attached drafts, time rollover, keyboard shell/editor/drawer routes, competing capture focus, shared meeting track, zoom, reversible meeting defaults and 600/420px layouts. Host is mocked; native evidence remains separate.');
+    console.log('PASS: complete frame capture, retrieval, links, failure/retry, restart identity, independent recording, save-gated quitting, attached drafts, time rollover, keyboard shell/editor/drawer routes, competing capture focus, shared meeting track, zoom, reversible meeting defaults, optional descriptions, in-place reminder capture, pill-menu Quit, full-height writing/floating tools and 600/420px layouts. Host is mocked; native evidence remains separate.');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

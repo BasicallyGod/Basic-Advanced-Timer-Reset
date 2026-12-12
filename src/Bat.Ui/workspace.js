@@ -25,6 +25,7 @@ function receive(event) {
   if (type === 'windowMode') window.batWindow?.setMode(payload);
   if (type === 'capture') capture(payload);
   if (type === 'prepareQuit') flush().then(ok=>notify('host.quitReady',{ok}));
+  if (type === 'sampleWorkspace') {document.body.dataset.sample=String(payload);if(payload)$('preview-label').textContent='Sample workspace';}
   if (type === 'storageError') banner(payload);
 }
 window.chrome?.webview?.addEventListener('message', receive);
@@ -200,7 +201,10 @@ function closeLink() { $('link-dialog').close(); bat.focus(); }
 $('cancel-link').onclick=closeLink;
 $('link-dialog').addEventListener('cancel',()=>setTimeout(()=>bat.focus(),0));
 $('link-form').onsubmit=e=>{e.preventDefault();let url;try{url=new URL($('link-url').value);if(!['https:','http:'].includes(url.protocol))throw Error();}catch{$('link-error').textContent='Use an http or https address.';return;}bat.insertLink($('link-text').value,url.href);closeLink();};
-$('format-toggle').onclick=()=>{const visible=$('format-bar').hidden;$('format-bar').hidden=!visible;$('format-toggle').setAttribute('aria-pressed',String(visible));};
+$('format-toggle').onclick=()=>{const visible=$('format-bar').hidden;$('format-bar').hidden=!visible;$('format-toggle').setAttribute('aria-pressed',String(visible));$('format-toggle').setAttribute('aria-label',(visible?'Hide':'Show')+' formatting bar');};
+$('editor').addEventListener('mousedown',e=>{if(!e.target.closest('[contenteditable]')&&!e.target.closest('a,button')){e.preventDefault();bat.focus();}});
+const writingLayout=new ResizeObserver(()=>{const box=document.querySelector('.writing-pane').getBoundingClientRect();document.body.style.setProperty('--writing-centre',(box.left+box.width/2)+'px');document.body.style.setProperty('--writing-width',box.width+'px');});writingLayout.observe(document.querySelector('.writing-pane'));
+const shellLayout=new ResizeObserver(()=>{document.body.style.setProperty('--shell-height',($('desktop-gadget').getBoundingClientRect().height+($('banner').hidden?0:$('banner').getBoundingClientRect().height))+'px');});shellLayout.observe($('desktop-gadget'));shellLayout.observe($('banner'));
 document.querySelectorAll('[data-format]').forEach(button=>{button.onmousedown=e=>e.preventDefault();button.onclick=()=>button.dataset.format==='heading'?bat.heading():bat.format(button.dataset.format);});
 $('link-button').onmousedown=e=>e.preventDefault();$('link-button').onclick=()=>bat.editLink();
 document.addEventListener('keydown',e=>{

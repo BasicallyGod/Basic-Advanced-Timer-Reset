@@ -89,7 +89,7 @@ internal sealed class WorkspaceWindow : BorderlessWindow
                     var raw = e.WebMessageAsJson;
                     if (raw.Length > 2_100_000) throw new JsonException("Command too large.");
                     var request = JsonSerializer.Deserialize<Request>(raw, WorkspaceService.Json) ?? throw new JsonException("Empty command.");
-                    if (request.Type == "host.ready") { ready = true; await Event("state", service.Read()); if (pendingCapture is not null) { await Event("capture", pendingCapture); pendingCapture = null; } return; }
+                    if (request.Type == "host.ready") { ready = true; await Event("state", service.Read()); await Event("sampleWorkspace", File.Exists(Path.Combine(directory, "demo-workspace"))); if (pendingCapture is not null) { await Event("capture", pendingCapture); pendingCapture = null; } return; }
                     if (request.Type == "host.hide") { ShowPill(); return; }
                     if (request.Type == "host.quit") { RequestQuit(); return; }
                     if (request.Type == "host.layout") { SetLayout(request.Payload.GetProperty("mode").GetString() ?? "main", request.Payload.TryGetProperty("height", out var height) ? height.GetInt32() : null); return; }

@@ -8,6 +8,7 @@
 <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 10v5l3 2M9 2h6M12 2v4M18 7l2-2"/></symbol>
 <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M9 12h6"/></symbol>
 <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7M3 21l8-8"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
@@ -17,14 +18,13 @@
   <div id="window-drag-region" aria-label="Window drag area">
     <button id="move-grip" aria-label="Move BAT"><span aria-hidden="true">◒</span><span>BAT</span></button>
     <span class="drag-space" aria-hidden="true"></span>
-    <time id="wall-clock" aria-label="Current time"></time><span id="pill-count" aria-label="Due reminders"></span><span class="build-mark">dev</span>
+    <div class="time-display"><time id="wall-clock" aria-label="Current time"></time><span id="presence-label">Your working day</span></div><span id="pill-count" aria-label="Due reminders"></span><span class="build-mark">dev</span>
   </div>
   <header id="app-header" class="app-header">
-    <button id="open-workspace" class="workspace-restore" aria-label="Open workspace">BAT</button>
+    <button id="open-workspace" class="workspace-restore icon-button" aria-label="Open workspace" title="Open workspace"><svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg></button>
     <nav class="workspace-nav" aria-label="Workspace"><button id="timesheets" aria-label="Timesheets" aria-current="page">Time</button><button id="notes">Notes</button></nav>
     <div class="capture-actions"><button id="quick-reminder" class="capture-reminder" aria-label="+ Reminder"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span>Reminder</span></button><button id="quick-note" class="icon-button" aria-label="Quick note" title="Quick note"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg></button><button id="tracking-controls" class="icon-button" aria-label="Show recording controls" aria-pressed="false" title="Timer"><svg class="icon" aria-hidden="true"><use href="#i-timer"></use></svg></button></div>
-    <div class="window-actions"><button id="compact" class="icon-button" aria-label="Minimise to pill" title="Pill"><svg class="icon" aria-hidden="true"><use href="#i-pill"></use></svg></button><details class="window-menu"><summary aria-label="Window" title="Window"><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></summary><div><button id="move-window">Move window</button><button id="expand-window">Expand / restore</button><button id="minimise-window">Minimise to taskbar</button></div></details><button id="quit" class="icon-button" aria-label="Quit" title="Quit"><svg class="icon" aria-hidden="true"><use href="#i-power"></use></svg></button></div>
-    <button id="pill-quit" class="icon-button" aria-label="Quit BAT" title="Quit"><svg class="icon" aria-hidden="true"><use href="#i-power"></use></svg></button>
+    <div class="window-actions"><button id="compact" class="icon-button" aria-label="Minimise to pill" title="Pill"><svg class="icon" aria-hidden="true"><use href="#i-pill"></use></svg></button><details class="window-menu"><summary aria-label="Window" title="Window"><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></summary><div><button id="move-window">Move window</button><button id="expand-window">Expand / restore</button><button id="minimise-window">Minimise to taskbar</button><button id="pill-quit">Quit BAT</button></div></details><button id="quit" class="icon-button" aria-label="Quit" title="Quit"><svg class="icon" aria-hidden="true"><use href="#i-power"></use></svg></button></div>
   </header>
   <div id="recording-slot"></div><div id="reminder-slot"></div>
 </section>
@@ -34,7 +34,7 @@
 <section id="recording" class="recording" aria-label="Live recording"><span class="record-dot" id="record-dot"></span><label class="sr-only" for="timer-account">Record for</label><select id="timer-account"><option>Acme</option><option>Beacon</option><option>Northstar</option><option>Agency time</option></select><output id="clock" aria-label="Recording duration">00:00:00</output><button id="timer-toggle">Start recording</button><span class="sr-only" id="timer-status">Ready when you need it</span></section>
 <section id="dashboard">
   <section class="timeline-surface" aria-label="Working day timeline">
-    <div class="timeline-toolbar"><div class="day-label"><span id="date"></span><span class="preview-mark">Preview</span></div><div class="timeline-tools"><div class="zoom-control" role="group" aria-label="Timeline zoom"><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"></use></svg></button><label class="sr-only" for="timeline-zoom">Timeline zoom</label><input id="timeline-zoom" type="range" min="1" max="4" step="0.25" value="1"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button></div><button id="add-time" class="add-time"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>Time</span></button></div></div>
+    <div class="timeline-toolbar"><div class="day-label"><span id="date"></span><span class="preview-mark" id="preview-label">Preview</span></div><div class="timeline-tools"><div class="zoom-control" role="group" aria-label="Timeline zoom"><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"></use></svg></button><label class="sr-only" for="timeline-zoom">Timeline zoom</label><input id="timeline-zoom" type="range" min="1" max="4" step="0.25" value="1"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button></div><button id="add-time" class="add-time"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>Time</span></button></div></div>
     <div class="timeline-scroll" id="timeline-scroll"><div id="timeline"><div class="axis" id="axis"></div><div class="timeline-row"><span class="lane-label">Work</span><div class="track" id="work-track"></div></div><div class="timeline-row"><span class="lane-label" aria-label="Reminders"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg></span><div class="track markers" id="reminder-track"></div></div></div></div>
     <div id="selection" class="selection" aria-live="polite" hidden></div>
   </section>
@@ -48,7 +48,7 @@
 <dialog id="entry-dialog" aria-labelledby="entry-title"><form id="entry-form">
 <div class="section-heading"><h2 id="entry-title">Add time</h2><button id="cancel-entry" class="icon-button" type="button" aria-label="Cancel time entry">×</button></div>
 <label for="entry-account">Account</label><select id="entry-account"><option>Acme</option><option>Beacon</option><option>Northstar</option><option>Agency time</option></select>
-<label for="entry-description">Description</label><input id="entry-description" placeholder="Press office" required>
+<label for="entry-description">Description</label><input id="entry-description" placeholder="Description (optional)">
 <div class="entry-times"><label>From<input id="entry-start" type="time" value="10:00" required></label><label>To<input id="entry-end" type="time" value="10:30" required></label></div>
 <label class="check-row"><input id="entry-meeting" type="checkbox"> Meeting</label>
 <section id="meeting-options" hidden><fieldset><legend>Timesheet treatment</legend><label class="check-row"><input type="radio" name="meeting-credit" value="work"> Count as work</label><label class="check-row"><input type="radio" name="meeting-credit" value="reservation"> Reservation until logged</label></fieldset><label class="check-row"><input id="remember-meeting-choice" type="checkbox"> Remember my choice</label><label for="entry-repeat">Repeat</label><select id="entry-repeat"><option value="none">Does not repeat</option><option value="weekly">Weekly</option></select></section>

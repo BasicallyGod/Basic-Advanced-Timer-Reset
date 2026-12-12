@@ -6,6 +6,7 @@ let editor = null;
 let restoredSelection = null;
 let linkSelection = null;
 function send(message) { if (typeof invokeCSharpAction === 'function') invokeCSharpAction(JSON.stringify(message)); }
+function writingHint(){const surface=document.querySelector('.toastui-editor-ww-container [contenteditable]');if(surface){surface.classList.toggle('is-empty',!editor?.getMarkdown().trim());surface.dataset.placeholder='A thought, a conversation, a place to begin…';}}
 function snapshot() {
   return {id:activeEditorId,body:editor?.getMarkdown()||'',revision,selection:editor?.getSelection(),scroll:window.scrollY};
 }
@@ -16,11 +17,11 @@ window.bat = {
     editor?.destroy(); instances.clear();
     activeEditorId=note.id; revision=note.revision||0;linkSelection=null;restoredSelection=null;
     const entry={view:null};instances.set(activeEditorId,entry);
-    editor=new toastui.Editor({el:document.getElementById('editor'),initialValue:note.body,initialEditType:'wysiwyg',height:'auto',minHeight:'280px',hideModeSwitch:true,toolbarItems:[],usageStatistics:false,autofocus:false,plugins:[markdownRules],hooks:{addImageBlobHook:()=>false},events:{change(){if(loading)return;revision++;send({type:'changed',...snapshot()});}}});
+    editor=new toastui.Editor({el:document.getElementById('editor'),initialValue:note.body,initialEditType:'wysiwyg',height:'auto',minHeight:'280px',hideModeSwitch:true,toolbarItems:[],usageStatistics:false,autofocus:false,plugins:[markdownRules],hooks:{addImageBlobHook:()=>false},events:{change(){if(loading)return;writingHint();revision++;send({type:'changed',...snapshot()});}}});
     const writing=document.querySelector('.toastui-editor-ww-container [contenteditable]');
     writing?.setAttribute('aria-label','Markdown note body');
     writing?.setAttribute('role','textbox');writing?.setAttribute('aria-multiline','true');
-    loading=false;
+    loading=false;writingHint();
     this.focus();
   },
   snapshot,
