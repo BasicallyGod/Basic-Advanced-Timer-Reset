@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Pill, capture and categories</title><style>
+/* Shared styling for first-pass mockups. Palette sampled from the existing prototypes; sample data only. */
+:root {
+  --bg: #f1f2ec; --paper: #fdfcf6; --ink: #26352e; --muted: #6a7a70; --line: #dfe3d8;
+  --brand: #2f5a45; --brand-soft: #dfe9dc; --warn: #a4452c; --warn-soft: #f6e3dc;
+  --acme: #c8dcb8; --beacon: #ecd5ae; --rowan: #c3d4e6; --agency: #d9cfe3; --juniper: #d9e5bf;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--brand); }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+button.on { background: var(--brand-soft); border-color: var(--brand); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 18px 16px 60px; }
+.note { margin: 0 0 14px; padding: 9px 12px; background: #f3efdc; border-radius: var(--radius); font-size: 13px; color: #5b5632; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--brand-soft); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.spread { justify-content: space-between; }
+.sr { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+.stage{position:relative;min-height:470px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 2px 8px #0001}
+.pill .bat{font-weight:700;letter-spacing:.03em}
+.pill .state{min-width:150px;text-align:left;border:0;background:none;padding:2px 4px;display:flex;flex-direction:column;line-height:1.15}
+.pill .state small{color:var(--muted);font-size:11.5px}
+.pill .state b{font-size:15px}
+.pill .sep{width:1px;height:26px;background:var(--line)}
+.pill .ic{border-radius:999px;padding:5px 10px}
+.pill .rem{background:var(--brand);color:#fff;border-color:var(--brand)}
+.badge{display:inline-block;min-width:20px;text-align:center;border-radius:999px;background:var(--brand-soft);font-size:12px;padding:1px 6px}
+.pop{position:absolute;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px #0002;padding:12px;width:330px}
+.pop[hidden]{display:none}
+.pop h3{margin:0 0 8px;font-size:14px}
+.acc{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-radius:8px;padding:6px 8px;background:none}
+.acc:hover,.acc.cur{background:var(--brand-soft)}
+.acc .k{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.pop input[type=text],.pop input[type=search],.pop select,.form input,.form select{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.lbl{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}.cats button{border-radius:999px;padding:3px 10px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sug button{font-size:12.5px;padding:2px 8px;background:#f5f6ef}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.form .full{grid-column:1/-1}
+.prev{grid-column:1/-1;background:var(--brand-soft);border-radius:8px;padding:8px 10px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+</style></head><body><div class="wrap">
+<p class="note"><b>Mockup · closes the “pill, account switching, breaks, categories” gap.</b> Try: switch account, take a break, open Reminder (primary) and Note (separate), flip the pill between clock-led and account-led, then add time using category chips. Sample data; simulated clock.</p>
+
+<div class="card stage" id="stage">
+ <div class="row spread" style="margin-bottom:10px"><h2 style="margin:0">Pill</h2>
+  <div class="row small"><span class="muted">Pill leads with:</span><button id="mAcc" class="on">Account + state</button><button id="mClock">Clock</button></div></div>
+ <div class="pill" id="pill">
+  <span class="bat">🦇 BAT</span>
+  <button class="state" id="stateBtn" aria-haspopup="true" title="Switch account"></button>
+  <button class="ic" id="pause" title="Pause / resume"></button>
+  <button class="ic" id="brk" title="Take a break">☕ Break</button>
+  <span class="sep"></span>
+  <button class="ic rem" id="remBtn" title="Quick reminder (Ctrl+Alt+R)">＋ Reminder</button>
+  <button class="ic" id="noteBtn" title="Quick note (Ctrl+Alt+N)">✎ Note</button>
+  <button class="ic" id="queue" title="Reminder queue">🔔 <span class="badge" id="due">5</span></button>
+ </div>
+ <div class="hint">Reminder is the prominent action (you expect it more often); Note opens the full editor directly. Neither sits behind the other. Shortcuts shown are proposals under O11.</div>
+
+ <div class="pop" id="accPop" hidden style="left:60px;top:105px"><h3>Switch account</h3><input type="search" id="accQ" placeholder="Search accounts…" aria-label="Search accounts"><div id="accList" style="margin-top:6px"></div><div class="hint">Switching never starts or stops tracking by accident: it only changes the active account.</div></div>
+
+ <div class="pop" id="remPop" hidden style="left:230px;top:105px;width:360px"><h3>Quick reminder</h3>
+  <input type="text" id="remText" placeholder="Write press release for project" aria-label="Reminder text">
+  <label class="lbl">Account <span class="muted">(from your running timer — change if needed)</span></label><select id="remAcc"></select>
+  <label class="lbl">When</label>
+  <div class="row"><input type="time" id="remTime" style="width:120px"><div class="opts" style="margin:0"><button data-off="15">+15m</button><button data-off="60">+1h</button><button data-off="tom">Tomorrow 09:00</button></div></div>
+  <div class="row spread" style="margin-top:10px"><button id="toNote" class="small" title="Keeps your text">Make this a note instead →</button><span class="row"><button id="remCancel">Cancel</button><button class="primary" id="remSave">Add reminder</button></span></div>
+  <div class="hint">No full note is created. Longer detail belongs in a note linked later.</div></div>
+ <div id="log" class="small muted" style="margin-top:10px;min-height:20px"></div>
+</div>
+
+<div class="card"><h2>Add time with work categories</h2>
+ <div class="form">
+  <div><label class="lbl">Account</label><select id="fAcc"></select></div>
+  <div><label class="lbl">Category</label><div class="cats" id="cats"></div></div>
+  <div><label class="lbl">From</label><input type="time" id="fFrom" value="10:30"></div>
+  <div><label class="lbl">Until</label><input type="time" id="fTo" value="11:00"></div>
+  <div class="full"><label class="lbl">Description <span class="muted">(short, travels to the weekly handoff)</span></label><input type="text" id="fDesc" placeholder="Pick a category or type your own">
+   <div class="sug" id="sug"></div></div>
+  <div class="prev" id="prev"></div>
+  <div class="full row" style="justify-content:flex-end"><button class="primary" id="fAdd">Add time</button></div>
+ </div></div>
+</div>
+
+<script>
+const ACC=[['Acme','Retainer','--acme'],['Beacon','Project','--beacon'],['Rowan','Retainer','--rowan'],['Agency time','Internal','--agency'],['Northstar pitch','Prospect','--juniper'],['Harbour pitch','Prospect','--juniper']];
+const CATS={ 'Drafting':['Draft launch release','Case study draft','Briefing note'],'Client call':['Weekly check-in','Launch call'],'Media outreach':['Journalist follow-ups','Coverage report'],'Press office':['Press office queries','Statement approval'],'Strategy':['Messaging workshop prep','Competitor review']};
+const $=s=>document.querySelector(s);let cur=0,paused=false,onBreak=false,secs=15*60,mode='acc',cat=null,due=5;
+const log=t=>$('#log').textContent=t;
+function mm(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function paint(){const a=ACC[cur][0];const st=onBreak?'On a break':paused?'Paused':'Recording';
+ $('#stateBtn').innerHTML=mode==='acc'?`<b>${a} ▾</b><small>${st} · ${mm(secs)}</small>`:`<b>${mm(secs)}</b><small>${a} · ${st} ▾</small>`;
+ $('#pause').textContent=paused||onBreak?'▶ Resume':'⏸ Pause';$('#brk').className='ic'+(onBreak?' on':'');$('#brk').textContent=onBreak?'☕ End break':'☕ Break';$('#due').textContent=due}
+setInterval(()=>{if(!paused&&!onBreak){secs++;paint()}},1000);
+const fill=(sel)=>sel.innerHTML=ACC.map((a,i)=>`<option value="${i}">${a[0]} · ${a[1]}</option>`).join('');
+function accList(q=''){$('#accList').innerHTML=ACC.map((a,i)=>[a,i]).filter(([a])=>a[0].toLowerCase().includes(q.toLowerCase())).map(([a,i])=>`<button class="acc ${i===cur?'cur':''}" data-i="${i}"><span class="dot" style="background:var(${a[2]})"></span>${a[0]}<span class="k">${a[1]}</span></button>`).join('');
+ document.querySelectorAll('.acc').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;$('#accPop').hidden=true;paint();log('Switched to '+ACC[cur][0]+' — timer state unchanged.')})}
+const close=()=>{['accPop','remPop'].forEach(i=>$('#'+i).hidden=true)};
+$('#stateBtn').onclick=()=>{const h=!$('#accPop').hidden;close();if(!h){accList();$('#accPop').hidden=false;$('#accQ').value='';$('#accQ').focus()}};
+$('#accQ').oninput=e=>accList(e.target.value);
+$('#pause').onclick=()=>{if(onBreak)onBreak=false;else paused=!paused;paint()};
+$('#brk').onclick=()=>{onBreak=!onBreak;if(onBreak)paused=false;paint();log(onBreak?'Break started — recording held; account kept.':'Break ended — back on '+ACC[cur][0]+'.')};
+$('#mAcc').onclick=()=>{mode='acc';$('#mAcc').className='on';$('#mClock').className='';paint()};
+$('#mClock').onclick=()=>{mode='clock';$('#mClock').className='on';$('#mAcc').className='';paint()};
+function setTime(min){const d=new Date(2026,10,20,10,45+min);$('#remTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+$('#remBtn').onclick=()=>{close();$('#remAcc').value=cur;setTime(30);$('#remPop').hidden=false;$('#remText').focus()};
+document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>b.dataset.off==='tom'?$('#remTime').value='09:00':setTime(+b.dataset.off));
+$('#remCancel').onclick=close;
+$('#remSave').onclick=()=>{const t=$('#remText').value.trim();if(!t){$('#remText').focus();return}due++;paint();close();log(`Reminder added: “${t}” · ${ACC[$('#remAcc').value][0]} · ${$('#remTime').value}. No note created.`);$('#remText').value=''};
+$('#toNote').onclick=()=>{const t=$('#remText').value;close();log(t?`Opened Quick note with your text kept: “${t}”`:'Opened Quick note.')};
+$('#noteBtn').onclick=()=>{close();log('Quick note opens straight into the full editor, cursor ready. Timer untouched.')};
+$('#queue').onclick=()=>log('Opens the bounded reminder queue (see day dashboard prototype).');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+fill($('#remAcc'));fill($('#fAcc'));
+$('#cats').innerHTML=Object.keys(CATS).map(c=>`<button data-c="${c}">${c}</button>`).join('');
+function prev(){const a=ACC[$('#fAcc').value][0],[f,t]=[$('#fFrom').value,$('#fTo').value];const m=(+t.slice(0,2)*60+ +t.slice(3))-(+f.slice(0,2)*60+ +f.slice(3));
+ const when=f<'10:45'&&t<='10:45'?'Recorded work':f>='10:45'?'Work ahead':'Spans now — elapsed part records now, the rest as it passes';
+ $('#prev').innerHTML=m>0?`<b>${a}</b> · ${cat||'No category'} · ${$('#fDesc').value||'<span class="muted">no description yet</span>'}<br><span class="small">${f}–${t} · ${m} min · ${when}</span>`:'<span style="color:var(--warn)">Until must be after From.</span>'}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=cat===b.dataset.c?null:b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.className=x.dataset.c===cat?'on':'');
+ $('#sug').innerHTML=cat?CATS[cat].map(s=>`<button data-s="${s}">${s}</button>`).join(''):'';
+ document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{$('#fDesc').value=x.dataset.s;prev()});prev()});
+['fAcc','fFrom','fTo','fDesc'].forEach(i=>$('#'+i).oninput=prev);
+$('#fAdd').onclick=()=>{if(!$('#fDesc').value.trim()&&!confirm('Add without a description? It will be flagged as missing in the weekly handoff.'))return;log('Added: '+$('#prev').innerText.replace(/\n/g,' — '))};
+paint();prev();
+</script></body></html>
