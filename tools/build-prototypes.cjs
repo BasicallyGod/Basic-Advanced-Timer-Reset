@@ -24,5 +24,5 @@ for (const [name, title] of Object.entries(titles)) {
 <main>${fragment}</main><p>Design experiment · fictional data · simulated clock · changes last until reload.</p></body></html>`;
   fs.writeFileSync(path.join(output, name + '.preview.html'), wrapper);
 }
-fs.writeFileSync(path.join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><title>BAT design references</title><h1>BAT design references</h1><nav>' + links + '</nav><p>Fictional data and simulated clocks. See the governing specification for accepted and proposed behaviour.</p></html>');
+fs.writeFileSync(path.join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><title>BAT design references</title><h1>BAT design references</h1><nav>' + links + '</nav><p>Start with Working day: it is the integrated experience. Time entry and Notes library are focused experiments. Fictional data and simulated clocks. See the governing specification for accepted and proposed behaviour.</p></html>');
 console.log('Built three standalone previews; serve with npm run preview.');
