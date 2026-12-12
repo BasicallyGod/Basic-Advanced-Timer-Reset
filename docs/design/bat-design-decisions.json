@@ -2,12 +2,33 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.29",
+  "specificationVersion": "1.30",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "native-walkthrough-access-attention-composition",
+      "date": "2026-12-12",
+      "status": "interaction_direction_confirmed_composition_review_pending",
+      "requirements": [
+        "R03",
+        "R05",
+        "R06",
+        "R08",
+        "R10",
+        "R11",
+        "R13",
+        "R15",
+        "R16",
+        "R28",
+        "R29"
+      ],
+      "decision": "Retain the working timeline, reminders and Notes; record double-click edit/create, wheel pan, day arrows/calendar, read-first reminder detail and smaller note creation. Reconsider header/pill hierarchy, actionable due visibility, deliberate Quit, integrated markers, attached selection and weekly discoverability before major layout implementation.",
+      "held": "Notes-left/Reminders-right remains tentative. Exact clock/pill/control composition and gesture defaults are unapproved. No runtime changes in this documentation revision.",
+      "reference": "docs/design/reviews/2026-12-12-native-walkthrough.md"
+    },
     {
       "id": "consolidate-prototype-and-windows-histories",
       "date": "2026-12-12",

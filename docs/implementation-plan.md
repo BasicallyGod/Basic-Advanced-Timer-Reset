@@ -1,6 +1,6 @@
 # BAT Windows-first implementation plan
 
-12 December 2026. Consolidated baseline: design specification 1.29. Status: **W01 acceptance remains open; saved development work, links, reminder edits and initial weekly handoff are implemented for review**. See the [frame evidence](experiments/windows-production-frame.md) and [build instructions](../src/README.md).
+12 December 2026. Consolidated baseline: design specification 1.30. Status: **W01 acceptance remains open; saved development work, links, reminder edits and initial weekly handoff are implemented for review**. The [native walkthrough](design/reviews/2026-12-12-native-walkthrough.md) reopens header/pill composition before major layout work. See the [frame evidence](experiments/windows-production-frame.md) and [build instructions](../src/README.md).
 
 The user has confirmed Windows-first delivery. Cross-platform support is a distant possibility. Keep platform dependencies behind clear boundaries; spend the initial implementation effort on dependable Windows behaviour and the agreed product flows.
 
@@ -65,6 +65,8 @@ This is dependency order, not a commitment to eight isolated development silos. 
 W01 is complete when this works in the production frame with reproducible builds and test evidence. The comparison shell's successful editor alone does not complete it.
 
 ## Consolidated development workday
+
+The next design task is a focused workspace-header/pill comparison, with readable work blocks, attached selection, integrated reminder points, actionable due state and deliberate Quit considered together. The walkthrough also records double-click edit/create, wheel panning, day arrows/calendar, read-first reminder detail and a smaller Notes create action. These are recorded directions, not implemented behaviour. Preserve the working ledger/Notes/reminder capabilities. Hold the tentative left/right pane swap, and review the composition before major changes rather than adding more independent controls.
 
 Prototype main through PR #6 and the Windows branch now share one development baseline and specification 1.29. The separate prototype 1.15 history is retained and its requirement IDs are mapped in the canonical specification.
 
