@@ -378,7 +378,7 @@ Steps can inform one another. Dependencies in Section 13 govern when a tentative
 
 ### Prototype references
 
-The prototypes below predate revision 1.13. They still show Morning, Afternoon and Full day buttons, a separate meeting lane, error-styled missing descriptions and the earlier shell. Their accepted interactions are unchanged; on those points the specification governs. The endorsed zoom and meeting-addition prototypes from earlier work are not in this repository.
+The working-day dashboard (`bat-day-dashboard.html`) was reworked against revision 1.13: two lanes with meetings inside Work, zoom and pan in place of range buttons, optional descriptions, a Meeting option with the Count as work / Reservation until logged choice in Add time, a quick reminder in the pill that opens over the dashboard, a prominent live clock, and a richer sample day. Its zoom gestures and meeting flow are a fresh attempt, not the earlier endorsed prototypes, so O14–O16 stay open for user review. The other prototypes below still predate 1.13: they keep the earlier shell and the pre-1.13 timeline wording, and the time-entry experiment keeps its own Add time form without the Meeting option. The endorsed zoom and meeting-addition prototypes from earlier work are not in this repository.
 
 | Prototype | Use as a reference for | Qualification |
 | --- | --- | --- |
