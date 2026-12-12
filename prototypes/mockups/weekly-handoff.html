@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Weekly handoff</title><style>
+/* Shared styling for first-pass mockups. Palette sampled from the existing prototypes; sample data only. */
+:root {
+  --bg: #f1f2ec; --paper: #fdfcf6; --ink: #26352e; --muted: #6a7a70; --line: #dfe3d8;
+  --brand: #2f5a45; --brand-soft: #dfe9dc; --warn: #a4452c; --warn-soft: #f6e3dc;
+  --acme: #c8dcb8; --beacon: #ecd5ae; --rowan: #c3d4e6; --agency: #d9cfe3; --juniper: #d9e5bf;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--brand); }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+button.on { background: var(--brand-soft); border-color: var(--brand); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 18px 16px 60px; }
+.note { margin: 0 0 14px; padding: 9px 12px; background: #f3efdc; border-radius: var(--radius); font-size: 13px; color: #5b5632; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--brand-soft); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.spread { justify-content: space-between; }
+.sr { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+.tabs{display:inline-flex;gap:4px}.tabs button{border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.stat b{display:block;font-size:20px}
+.stat button{margin-top:4px;padding:2px 8px;font-size:12px}
+.bud{display:grid;grid-template-columns:130px 1fr 150px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.bar{position:relative;height:10px;background:#e9ebe2;border-radius:6px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--brand)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar.over i{background:var(--warn)}
+.day{margin-top:12px}.day h3{margin:0 0 4px;font-size:13px;display:flex;justify-content:space-between;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.blk{display:grid;grid-template-columns:104px 54px 170px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.blk.done{opacity:.55}
+.blk .desc{min-width:0}.blk .desc input{width:100%;border:1px solid var(--warn);border-radius:6px;padding:3px 7px;background:var(--warn-soft)}
+.code{display:block;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px;background:var(--paper)}
+.code>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.code>summary::-webkit-details-marker{display:none}
+.code .in{padding:0 14px 10px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.recon{padding:8px 12px;border-radius:var(--radius);background:var(--brand-soft)}
+@media(max-width:700px){.blk{grid-template-columns:90px 1fr auto}.blk .cat,.blk .acct{grid-column:2/4}.bud{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<p class="note"><b>Mockup · closes the “weekly handoff and budgets” gap.</b> Chronological list grouped by day, combined New Business code with expandable prospects, missing-description flags you can fix inline, and a live reconciliation line. Sample data only; nothing is saved.</p>
+<div class="row spread" style="margin-bottom:10px"><div><h1>Week handoff</h1><div class="muted small">Mon 17 – Fri 21 November 2026 · for Float</div></div>
+<div class="tabs" role="tablist"><button id="vBlocks" class="on">Block by block</button><button id="vCodes">By timesheet code</button></div></div>
+<div class="stats" id="stats"></div>
+<div class="card"><h2>Budget pace</h2><div class="muted small" style="margin-bottom:4px">Each bar names its own period, so a monthly budget never reads as a weekly total. Marker = where an even pace would be today.</div><div id="budgets"></div></div>
+<div id="view"></div><div class="toast" id="toast"></div></div>
+<script>
+const ACC={acme:{n:'Acme',kind:'Retainer',c:'--acme',code:'ACM-RET'},beacon:{n:'Beacon',kind:'Project',c:'--beacon',code:'BCN-PRJ'},rowan:{n:'Rowan',kind:'Retainer',c:'--rowan',code:'ROW-RET'},agency:{n:'Agency time',kind:'Internal',c:'--agency',code:'INT-001'},north:{n:'Northstar pitch',kind:'Prospect',c:'--juniper',code:'NEW-BIZ'},harbour:{n:'Harbour pitch',kind:'Prospect',c:'--juniper',code:'NEW-BIZ'}};
+const DAYS={17:'Monday 17',18:'Tuesday 18',19:'Wednesday 19',20:'Thursday 20',21:'Friday 21'};
+let B=[[17,'09:00','10:00','acme','Press office','Draft launch release'],[17,'10:00','11:30','beacon','Strategy','Messaging workshop prep'],[17,'13:00','14:30','north','Drafting','Pitch outline'],[17,'15:00','15:45','rowan','Client call','Weekly check-in'],
+[18,'09:30','11:00','acme','Media outreach','Journalist follow-ups'],[18,'11:00','12:00','harbour','Strategy',''],[18,'14:00','14:30','agency','Admin','Team handover'],[18,'15:00','16:30','rowan','Drafting','Case study draft'],
+[19,'09:00','09:45','acme','Client call','Launch call'],[19,'10:00','11:00','north','Strategy','Competitor review'],[19,'13:00','15:00','beacon','Drafting','Briefing note'],
+[20,'08:30','09:00','beacon','Strategy','Strategy'],[20,'09:00','09:30','acme','Press office','Press office'],[20,'09:30','09:45','acme','Client call','Client call'],[20,'10:00','10:30','rowan','Client call',''],
+[21,'09:00','10:30','harbour','Drafting','Pitch deck copy'],[21,'11:00','12:00','acme','Media outreach','Coverage report']].map((r,i)=>({id:i,day:r[0],s:r[1],e:r[2],a:r[3],cat:r[4],d:r[5],done:false,m:mins(r[2])-mins(r[1])}));
+function mins(t){const[h,m]=t.split(':');return +h*60+ +m}
+const hm=m=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
+const BUD=[{a:'acme',label:'Monthly · November',budget:40*60,before:17*60,elapsed:.67},{a:'beacon',label:'Project total',budget:30*60,before:20*60,elapsed:.8},{a:'rowan',label:'Weekly · 17–21 Nov',budget:6*60,before:0,elapsed:1}];
+let mode='blocks',onlyMissing=false;
+const $=s=>document.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1400)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch{toast('Copy blocked in preview: '+t)}}
+function render(){
+ const total=B.reduce((s,b)=>s+b.m,0),miss=B.filter(b=>!b.d.trim()).length,doneN=B.filter(b=>b.done).length;
+ $('#stats').innerHTML=`<div class="stat">Recorded this week<b>${hm(total)}</b><span class="muted small">${B.length} blocks</span></div>
+ <div class="stat">Transferred<b>${doneN} / ${B.length}</b><span class="muted small">ticked as you enter them</span></div>
+ <div class="stat">Missing descriptions<b style="color:${miss?'var(--warn)':'inherit'}">${miss}</b>${miss?`<button id="fm">${onlyMissing?'Show all':'Show only these'}</button>`:'<span class="muted small">All described</span>'}</div>`;
+ const f=$('#fm');if(f)f.onclick=()=>{onlyMissing=!onlyMissing;render()};
+ $('#budgets').innerHTML=BUD.map(x=>{const used=x.before+B.filter(b=>b.a===x.a).reduce((s,b)=>s+b.m,0),p=used/x.budget*100,over=p>x.elapsed*100+8;
+  return `<div class="bud"><div><span class="dot" style="background:var(${ACC[x.a].c})"></span>${ACC[x.a].n}</div><div><div class="bar ${over?'over':''}"><i style="width:${Math.min(p,100)}%"></i><u style="left:${x.elapsed*100}%"></u></div></div><div class="small"><b>${hm(used)}</b> of ${hm(x.budget)}<br><span class="muted">${x.label}${over?' · <span style="color:var(--warn)">ahead of pace</span>':''}</span></div></div>`}).join('');
+ $('#vBlocks').className=mode==='blocks'?'on':'';$('#vCodes').className=mode==='codes'?'on':'';
+ mode==='blocks'?blocks():codes();
+}
+function blocks(){
+ let h='';for(const d in DAYS){const list=B.filter(b=>b.day==d&&(!onlyMissing||!b.d.trim()));if(!list.length)continue;
+  h+=`<div class="card day"><h3><span>${DAYS[d]}</span><span>${hm(list.reduce((s,b)=>s+b.m,0))}</span></h3>`+list.map(b=>{const a=ACC[b.a],miss=!b.d.trim();
+  return `<div class="blk ${b.done?'done':''}"><span class="small">${b.s}–${b.e}</span><b>${hm(b.m).replace(' 00m','')}</b>
+  <span class="acct"><span class="dot" style="background:var(${a.c})"></span>${a.n} <span class="chip" style="background:#eceee6">${a.code}</span></span>
+  <span class="desc">${miss?`<input data-id="${b.id}" placeholder="${b.cat} — add a description" aria-label="Missing description">`:`<span class="chip">${b.cat}</span> ${b.d}`}</span>
+  <span class="row">${miss?'<span class="chip warn">Missing</span>':`<button data-copy="${b.id}" title="Copy description">Copy</button>`}<label class="small"><input type="checkbox" data-done="${b.id}" ${b.done?'checked':''}> Entered</label></span></div>`}).join('')+'</div>'}
+ $('#view').innerHTML=h||'<div class="card muted">Nothing to show.</div>';
+ document.querySelectorAll('[data-copy]').forEach(x=>x.onclick=()=>{const b=B[x.dataset.copy];copy(`${b.cat}: ${b.d}`)});
+ document.querySelectorAll('[data-done]').forEach(x=>x.onchange=()=>{B[x.dataset.done].done=x.checked;render()});
+ document.querySelectorAll('input[data-id]').forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'&&x.value.trim()){B[x.dataset.id].d=x.value.trim();render();toast('Description saved')}}));
+}
+function codes(){
+ const g={};B.forEach(b=>(g[ACC[b.a].code]??=[]).push(b));
+ let h='';for(const c in g){const list=g[c],tot=list.reduce((s,b)=>s+b.m,0),names=[...new Set(list.map(b=>ACC[b.a].n))];
+  const open=c==='NEW-BIZ'?'open':'';
+  h+=`<details class="code" ${open}><summary><span><b>${c}</b> <span class="muted small">· ${names.join(', ')}</span></span><span><b>${hm(tot)}</b> <span class="muted small">${list.length} blocks ▾</span></span></summary><div class="in">`+
+  Object.keys(DAYS).map(d=>{const l=list.filter(b=>b.day==d);return l.length?`<div class="small muted" style="margin-top:6px">${DAYS[d]}</div>`+l.map(b=>`<div class="blk" style="grid-template-columns:104px 54px 170px 1fr"><span class="small">${b.s}–${b.e}</span><b>${hm(b.m).replace(' 00m','')}</b><span>${ACC[b.a].n}</span><span>${b.d||'<span class="chip warn">Missing description</span>'}</span></div>`).join(''):''}).join('')+'</div></details>'}
+ const sumCodes=Object.values(g).flat().reduce((s,b)=>s+b.m,0),sumBlocks=B.reduce((s,b)=>s+b.m,0);
+ $('#view').innerHTML=h+`<div class="recon">${sumCodes===sumBlocks?'✓':'✗'} Reconciled: all codes ${hm(sumCodes)} · all individual blocks ${hm(sumBlocks)}</div>`;
+}
+$('#vBlocks').onclick=()=>{mode='blocks';render()};$('#vCodes').onclick=()=>{mode='codes';render()};
+render();
+</script></body></html>

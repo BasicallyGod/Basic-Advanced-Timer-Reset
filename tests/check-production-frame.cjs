@@ -17,7 +17,10 @@ const server=http.createServer((req,res)=>{
     await page.addInitScript(()=>{
       let receive;
       window.commands=JSON.parse(sessionStorage.getItem('test-commands')||'[]');window.failSave=false;window.quitResults=[];
-      const snapshot=()=>JSON.parse(localStorage.getItem('test-host')||'null')||{workspace:{format:1,revision:0,notes:[],reminders:[],sessions:[],active:null,lastSeen:null},activeAccount:null,elapsedSeconds:0,now:'2026-11-21T10:45:00',notice:null};
+      // Accounting is tested in C#. This mock supplies only bridge/layout fixtures.
+      const fixture=[['press','Acme',540,615,'Press office',false],['beacon','Beacon',630,690,'Launch planning',false],['strategy','Northstar',720,765,'Strategy',false],['seed-call','Acme',845,890,'Client call',true]].map(([id,account,start,end,description,meeting])=>({id,revision:0,day:'2026-11-21',account,start,end,description,meeting,treatment:meeting?'reservation':'work',noteIds:[]}));
+      function project(state){state.workspace.work??=structuredClone(fixture);state.ledger={rows:state.workspace.work.map(b=>({...b,start:b.start,end:b.end,grossMinutes:b.end-b.start,elapsedMinutes:0,creditedMinutes:0,editable:true})),days:[],weeks:[]};return state;}
+      const snapshot=()=>project(JSON.parse(localStorage.getItem('test-host')||'null')||{workspace:{format:1,revision:0,notes:[],reminders:[],sessions:[],active:null,lastSeen:null},activeAccount:null,elapsedSeconds:0,now:'2026-11-21T10:45:00',notice:null});
       window.chrome={webview:{addEventListener:(name,handler)=>receive=handler,postMessage:async request=>{
         commands.push(request);sessionStorage.setItem('test-commands',JSON.stringify(commands));const state=snapshot();let ok=true,error=null;
         const p=request.payload;
@@ -32,9 +35,16 @@ const server=http.createServer((req,res)=>{
           else if(note.revision!==p.revision){ok=false;error='Stale revision';}
           else Object.assign(note,p,{revision:p.revision+1,updated:new Date().toISOString()});
         }
-        if(request.type==='reminder.create')state.workspace.reminders.push({...p,id:crypto.randomUUID()});
+        if(request.type==='reminder.create')state.workspace.reminders.push({...p,id:crypto.randomUUID(),revision:0,done:false});
+        if(request.type==='work.save'){
+          if(failSave){ok=false;error='Simulated work failure';}else{window.testUndo={work:structuredClone(state.workspace.work)};const old=state.workspace.work.find(b=>b.id===p.id),value={...p,id:p.id||crypto.randomUUID(),revision:(old?.revision||0)+1,noteIds:old?.noteIds||[]};if(old)state.workspace.work.splice(state.workspace.work.indexOf(old),1,value);else state.workspace.work.push(value);if(p.meeting)state.workspace.meetingPreference=p.remember?p.treatment:null;state.canUndo=true;}
+        }
+        if(request.type==='work.link'){window.testUndo={work:structuredClone(state.workspace.work)};const b=state.workspace.work.find(b=>b.id===p.id);b.noteIds=[...new Set([...b.noteIds,p.noteId])];b.revision++;state.canUndo=true;}
+        if(request.type==='reminder.update'){window.testUndo={reminders:structuredClone(state.workspace.reminders)};const r=state.workspace.reminders.find(r=>r.id===p.id);Object.assign(r,p,{revision:(r.revision||0)+1});state.canUndo=true;}
+        if(request.type==='workspace.undo'){Object.assign(state.workspace,window.testUndo);state.canUndo=false;}
+        project(state);
         if(request.type==='timer.toggle'){state.activeAccount=state.activeAccount?null:p.account;state.elapsedSeconds=state.activeAccount?12:0;}
-        if(request.type.startsWith('host.') && request.type!=='host.focus')return;
+        if(request.type.startsWith('host.') && !['host.focus','host.copy-week'].includes(request.type))return;
         localStorage.setItem('test-host',JSON.stringify(state));
         await new Promise(resolve=>setTimeout(resolve,20));
         receive({data:{type:'reply',payload:{requestId:request.requestId,ok,state,error}}});
@@ -169,13 +179,13 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('button',{name:'Timesheets',exact:true}).click();
     assert.equal(await page.locator('#meeting-track,[data-range]').count(),0);
     assert(await page.evaluate(()=>{const bar=document.getElementById('window-drag-region');return bar.getBoundingClientRect().width>=innerWidth-20&&bar.getBoundingClientRect().height>=28&&getComputedStyle(bar).getPropertyValue('-webkit-app-region')==='drag';}));
-    const meeting=page.getByRole('button',{name:/Acme · Client call.*Meeting.*Reservation.*Weekly/});await meeting.click();
+    const meeting=page.getByRole('button',{name:/Acme · Client call.*Meeting.*Reservation/});await meeting.click();
     await page.getByRole('button',{name:'Zoom in',exact:true}).click();
     assert(await page.evaluate(()=>document.getElementById('timeline').scrollWidth>document.getElementById('timeline-scroll').clientWidth));
     assert.equal(await meeting.getAttribute('aria-pressed'),'true');
     await page.getByRole('button',{name:'Zoom out',exact:true}).click();
     await page.locator('#add-time').click();await page.locator('#entry-start').fill('17:10');await page.locator('#entry-end').fill('17:25');
-    await page.getByRole('button',{name:'Place block',exact:true}).click();
+    await page.getByRole('button',{name:'Save time',exact:true}).click();await page.locator('#entry-dialog').waitFor({state:'hidden'});
     assert.equal(await page.locator('#entry-dialog').isVisible(),false,'A blank description must not block time entry');
     assert.equal(await page.getByRole('button',{name:/Acme.*17:10–17:25/}).count(),1);
     // Meeting treatment is an explicit option, with a reversible remembered choice.
@@ -184,19 +194,30 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
     assert.equal(await page.locator('[name="meeting-credit"]:checked').count(),0);
     await page.getByRole('radio',{name:'Reservation until logged',exact:true}).check();
-    await page.getByRole('checkbox',{name:'Remember my choice',exact:true}).check();await page.locator('#entry-repeat').selectOption('weekly');
-    await page.getByRole('button',{name:'Place block',exact:true}).click();
-    assert.equal(await page.getByRole('button',{name:/Launch catch-up.*Meeting.*Reservation.*Weekly/}).count(),1);
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).workspace.sessions.length),0,'Layout previews must not enter the ledger');
+    await page.getByRole('checkbox',{name:'Remember my choice',exact:true}).check();assert(await page.locator('#entry-repeat option[value=weekly]').isDisabled());
+    await page.getByRole('button',{name:'Save time',exact:true}).click();await page.locator('#entry-dialog').waitFor({state:'hidden'});
+    assert.equal(await page.getByRole('button',{name:/Launch catch-up.*Meeting.*Reservation/}).count(),1);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).workspace.sessions.length),0,'Manual blocks must not forge Core session rows');
     await page.locator('#add-time').click();await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
     assert.equal(await page.getByRole('radio',{name:'Reservation until logged',exact:true}).isChecked(),true);
     assert.equal(await page.locator('#entry-repeat').inputValue(),'none','Remembering credit must not silently make another series');
     await page.locator('#entry-description').fill('Logged meeting');await page.locator('#entry-start').fill('15:10');await page.locator('#entry-end').fill('15:25');
     await page.getByRole('radio',{name:'Count as work',exact:true}).check();await page.getByRole('checkbox',{name:'Remember my choice',exact:true}).uncheck();
-    await page.getByRole('button',{name:'Place block',exact:true}).click();
+    await page.getByRole('button',{name:'Save time',exact:true}).click();await page.locator('#entry-dialog').waitFor({state:'hidden'});
     assert.equal(await page.getByRole('button',{name:/Logged meeting.*Meeting.*Count as work/}).count(),1);
     await page.locator('#add-time').click();await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
     assert.equal(await page.locator('[name="meeting-credit"]:checked').count(),0);await page.keyboard.press('Escape');
+    // Saved blocks can be edited, converted and linked through one identity.
+    const savedMeeting=await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).workspace.work.find(b=>b.description==='Launch catch-up'));
+    await page.getByRole('button',{name:/Launch catch-up.*Meeting.*Reservation/}).click();await page.locator('#link-work-note').click();await page.locator('#work-note-search').fill('Neighbourhood');await page.locator('.note-link-result').first().click();await page.locator('#work-note-dialog').waitFor({state:'hidden'});
+    await page.locator('[data-open-work-note="'+firstId+'"]').click();await page.waitForFunction(()=>document.getElementById('note-title').value==='Client call');
+    await page.locator('[data-note-work-id="'+savedMeeting.id+'"]').click();await page.locator('#edit-selected-work').click();await page.getByRole('checkbox',{name:'Meeting',exact:true}).uncheck();await page.getByRole('button',{name:'Save time',exact:true}).click();await page.locator('#entry-dialog').waitFor({state:'hidden'});await page.locator('#entry-dialog').waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('test-host')).workspace.work.find(b=>b.id===id).noteIds[0],savedMeeting.id),firstId);
+    await page.reload();await page.getByRole('button',{name:'Timesheets',exact:true}).click();assert.equal(await page.getByRole('button',{name:/Launch catch-up/}).count(),1,'Manual time survives a reload');
+    await page.locator('#review-week').click();assert.equal(await page.locator('#week-review').isVisible(),true);await page.locator('#copy-week').click();await page.waitForFunction(()=>document.getElementById('week-status').textContent.includes('copied'));assert(await page.evaluate(()=>commands.some(c=>c.type==='host.copy-week')));await page.locator('#back-day').click();
+    const reminderId=await page.locator('.reminder-row').first().getAttribute('id');await page.locator('#'+reminderId).getByRole('button',{name:'Move',exact:true}).click();await page.locator('#reminder-dialog').waitFor({state:'visible'});assert(await page.locator('#reminder-action').evaluate(el=>el.readOnly));await page.keyboard.press('Escape');
+    await page.locator('#'+reminderId).getByRole('button',{name:'Done',exact:true}).click();await page.waitForFunction(id=>!document.getElementById(id),reminderId);await page.locator('#undo-work').click();await page.locator('#'+reminderId).waitFor();
+
     await page.evaluate(()=>{const snapshot=JSON.parse(localStorage.getItem('test-host'));snapshot.workspace.reminders.push({id:'late-review',action:'Late approval',account:'Acme',due:'2026-11-21T22:00:00'});batFrame.receive({data:{type:'state',payload:snapshot}});});
     assert.equal(await page.locator('#axis').textContent().then(value=>value.includes('22:00')),true,'Whole-day bounds must include late reminders');
     assert.equal(await page.getByRole('button',{name:'Late approval at 22:00',exact:true}).count(),1);

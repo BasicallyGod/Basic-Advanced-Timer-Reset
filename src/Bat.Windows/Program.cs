@@ -96,6 +96,12 @@ internal sealed class WorkspaceWindow : BorderlessWindow
                     if (request.Type == "host.move") { BeginKeyboardMove(); return; }
                     if (request.Type == "host.minimise") { WindowState = FormWindowState.Minimized; return; }
                     if (request.Type == "host.expand") { if (compactMode) ActivateWorkspace(); ToggleExpanded(); WriteLayoutDiagnostics(); return; }
+                    if (request.Type == "host.copy-week")
+                    {
+                        var text = service.WeekText(request.Payload.GetProperty("day").GetString() ?? "");
+                        try { Clipboard.SetText(text); await Event("reply", new Reply(request.RequestId, true, service.Read())); }
+                        catch (ExternalException) { await Event("reply", new Reply(request.RequestId, false, service.Read(), "Clipboard is busy. Try copying again.")); } return;
+                    }
                     if (request.Type == "host.focus") { web.Focus(); await Event("reply", new Reply(request.RequestId, true, service.Read())); return; }
                     if (request.Type == "host.resize")
                     {

@@ -1,6 +1,7 @@
 'use strict';
 (() => {
   let mode='main',reminderReturn,reminderLayout='pill',showRecording=localStorage.getItem('bat-recording-controls')==='true';
+  let movingReminder=null;
   const fields=['reminder-action','reminder-account','reminder-day','reminder-hour','reminder-minute'];
   $('recording-slot').append($('recording')); $('reminder-slot').append($('reminder-dialog'));
   function fit(){
@@ -12,19 +13,23 @@
   function setMode(value){
     document.querySelector('.window-menu').open=false;
     mode=value==='main'?'main':'pill';document.body.dataset.windowMode=mode;
-    if(mode==='main'&&!$('reminder-dialog').hidden){saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');}
+    if(mode==='main'&&!$('reminder-dialog').hidden){saveDraft();if(movingReminder){movingReminder=null;restoreCapture();}$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');}
     if(mode==='main')notify('host.layout',{mode:'main'});else fit();
   }
-  function saveDraft(){try{localStorage.setItem('bat-reminder-draft',JSON.stringify(Object.fromEntries(fields.map(id=>[id,$(id).value]))));}catch{banner('The reminder draft could not be saved for recovery. Keep BAT open until it is set.');}}
+  function saveDraft(){if(movingReminder)return;try{localStorage.setItem('bat-reminder-draft',JSON.stringify(Object.fromEntries(fields.map(id=>[id,$(id).value]))));}catch{banner('The reminder draft could not be saved for recovery. Keep BAT open until it is set.');}}
   try{const saved=JSON.parse(localStorage.getItem('bat-reminder-draft')||'null');if(saved)for(const id of fields)if(typeof saved[id]==='string')$(id).value=saved[id];}catch{}
-  function openReminder(returnFocus=document.activeElement){
+  function openReminder(returnFocus=document.activeElement,reminder=null){
     if($('reminder-dialog').hidden)reminderLayout=mode;
     reminderReturn=returnFocus;
+    if(reminder){if(!movingReminder)saveDraft();movingReminder=reminder;const due=localDate(new Date(reminder.due));$('reminder-action').value=reminder.action;$('reminder-account').value=reminder.account;$('reminder-day').value=due.slice(0,10);$('reminder-hour').value=due.slice(11,13);$('reminder-minute').value=due.slice(14,16);}
+    else if(movingReminder){movingReminder=null;restoreCapture();}
+    $('reminder-action').readOnly=!!reminder;$('reminder-account').disabled=!!reminder;$('reminder-title').textContent=reminder?'Move reminder':'Bring this back to me';$('save-reminder').textContent=reminder?'Move reminder':'Set reminder';$('reminder-error').textContent='';
     if(!$('reminder-day').value){const date=new Date(Date.now()+30*60000);const value=localDate(date);$('reminder-day').value=value.slice(0,10);$('reminder-hour').value=value.slice(11,13);$('reminder-minute').value=value.slice(14,16);}
     document.querySelector('.window-menu').open=false;
-    $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');fit();$('reminder-action').focus();
+    $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');fit();$(reminder?'reminder-hour':'reminder-action').focus();
   }
-  function closeReminder(restoreFocus=true){const wasOpen=!$('reminder-dialog').hidden;saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');if(wasOpen&&mode==='pill')setMode(reminderLayout);else fit();if(restoreFocus)(reminderReturn?.isConnected?reminderReturn:$('quick-reminder')).focus();}
+  function restoreCapture(){let saved;try{saved=JSON.parse(localStorage.getItem('bat-reminder-draft')||'null');}catch{}for(const id of fields)$(id).value=saved?.[id]||'';$('reminder-action').readOnly=false;$('reminder-account').disabled=false;}
+  function closeReminder(restoreFocus=true){const wasOpen=!$('reminder-dialog').hidden;saveDraft();if(movingReminder){movingReminder=null;restoreCapture();}$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');if(wasOpen&&mode==='pill')setMode(reminderLayout);else fit();if(restoreFocus)(reminderReturn?.isConnected?reminderReturn:$('quick-reminder')).focus();}
   function reminderDue(){
     const day=$('reminder-day').value,hour=$('reminder-hour').value,minute=$('reminder-minute').value;
     if(!/^\d{1,2}$/.test(hour)||!/^\d{1,2}$/.test(minute)||Number(hour)>23||Number(minute)>59)throw Error('Enter valid hours and minutes.');
@@ -43,7 +48,7 @@
     $('wall-clock').textContent=new Date(snapshot.now).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
     $('presence-label').textContent=snapshot.activeAccount?'Recording · '+snapshot.activeAccount:'Your working day';
     $('desktop-gadget').classList.toggle('is-recording',!!snapshot.activeAccount);
-    const due=snapshot.workspace.reminders.filter(r=>new Date(r.due)<=new Date(snapshot.now)).length;
+    const due=snapshot.workspace.reminders.filter(r=>!r.done&&new Date(r.due)<=new Date(snapshot.now)).length;
     $('pill-count').textContent=due+' due';$('pill-count').hidden=!due;
     $('tracking-controls').classList.toggle('active',!!snapshot.activeAccount);
     $('tracking-controls').setAttribute('aria-label',(showRecording?'Hide':'Show')+' recording controls');
@@ -78,7 +83,7 @@
     if(menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}
   });
   const layoutObserver=new ResizeObserver(fit);layoutObserver.observe($('desktop-gadget'));layoutObserver.observe($('banner'));
-  window.batWindow={setMode,openReminder,closeReminder,reminderDue,renderClock,renderRecentNotes,clearReminderDraft(){for(const id of ['reminder-day','reminder-hour','reminder-minute'])$(id).value='';localStorage.removeItem('bat-reminder-draft');}};
+  window.batWindow={moving:()=>movingReminder,setMode,openReminder,closeReminder,reminderDue,renderClock,renderRecentNotes,clearReminderDraft(){for(const id of ['reminder-day','reminder-hour','reminder-minute'])$(id).value='';localStorage.removeItem('bat-reminder-draft');}};
   setMode('main');showTracking();if(state){renderClock(state);renderRecentNotes(state);}
   if(window.chrome?.webview)notify('host.ready');
   else banner('This is the BAT development frame. Open it through the Windows host to save and record.');

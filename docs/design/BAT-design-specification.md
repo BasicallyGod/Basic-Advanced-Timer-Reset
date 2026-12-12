@@ -1,6 +1,6 @@
 # Basic’s Advanced Timer Design Specification
 
-**Version 1.28 · 12 December 2026 · Working specification**
+**Version 1.29 · 12 December 2026 · Working specification**
 
 BAT combines dependable time recording and timesheet review with a capable, searchable notes library. Accounts and reminders connect those workflows. Each workspace must remain useful independently, and the shared working-day timeline must keep recorded work and outstanding reminders understandable together.
 
@@ -20,6 +20,23 @@ This specification is the central reference for product design, prototypes and i
 “Confirmed” describes design intent, not native implementation or release readiness. The HTML prototypes use sample data and a simulated clock. Native Windows behaviour, durable storage, notification delivery and migration need their own verification.
 
 Use the requirement IDs when reviewing changes. Check the open decisions before choosing a data model or changing time calculations. Record a resolved choice here rather than allowing different prototypes to accumulate incompatible assumptions.
+
+### Consolidated specification lineage
+
+This revision combines the Windows design history through 1.28 with the prototype branch's separately numbered 1.13–1.15 history. The [prototype specification at 1.15](prototype-spec-history-1.15.md) is retained as a historical reference. This document alone governs current intent; the two histories did not represent a product reset or a rollback of the native work.
+
+| Prototype reference | Current governing requirement or decision |
+| --- | --- |
+| R36 — compact desktop tool | R27/R28/R29 |
+| R37 — broad draggable area | R03/R29 |
+| R38 — meeting as a work block | R01/R02/R06/R08/R10; O08 for series lifecycle |
+| R39 — live pill and deliberate Quit | R03/R04; O09/O11 for final arrangement |
+| R40 — shared time and preserved note links | R01/R02/R10/R31; O01/O02 for final override/rounding controls |
+| O14 — meeting accounting and recurrence | Confirmed per-block treatment; O01/O08 retain implementation details |
+| O15 — zoom gestures | R10; O09 for native limits and motion |
+| O16 — pill/capture arrangement | R03/R05/R29; O09/O11 |
+
+The prototype's custom percentage control, including its all-zero equal-split fallback, remains an experiment under O01/O02. Native default credit must reconcile the union of elapsed intervals and equal shares between distinct accounts. Browser calculations never become authoritative merely by being merged.
 
 ## 2 Product principles
 
@@ -101,6 +118,12 @@ The Windows development frame now explores the same connection using one WebView
 The keyboard follow-up found and corrected two implementation defects: a delayed reminder-focus reply could reopen its drawer after a newer Quick note request, and Escape did not dismiss the Window menu. The browser regression now checks competing capture requests, editor/shell F6 handoff and keyboard menu/drawer focus return. These uphold R03/R05/R29 rather than settling new capture policy. The attempted Narrator run and the single available display do not close the screen-reader or mixed-DPI gates; their exact limits are in the evidence report.
 
 The resumed native checks on 12 December verified failed-save quit protection, Retry save, stable note identity after restart, F6 handoff and narrow-layout menu dismissal. Returning to the full workspace now stows an open reminder drawer while preserving its draft, including when a failed Quit restores the unsaved editor. Reminder focus return uses the initiating control captured before the asynchronous Windows focus handoff. These corrections preserve R03/R05/R29/R34; they do not close the remaining screen-reader, physical-display or native-CI gates.
+
+### Consolidated native development workday
+
+The Windows development build now saves manual time and meetings as one revisioned WorkBlock type. The C# service supplies default union credit, equal shares between distinct accounts, automatically elapsed future work and the same projected totals for day/week review. Short descriptions stay optional. Reservation-to-work and meeting-to-ordinary conversion retain ID and note links. Searchable linking and Notes return links address that same record. Reminder Move/Done and one level of process-local Undo preserve identities; later writing is not reverted by time/reminder Undo. Weekly clipboard handoff distinguishes interval and credited minutes and excludes wholly future work and reservations.
+
+These are isolated development-store operations under the [record contract](../decisions/0003-development-workday-records.md), not a production schema/migration approval. Older development envelopes load without manual work. Native custom allocation controls, series generation/editing, planned pause/remainder, direct manipulation, desktop alerts, agency mappings and the remaining W01 acceptance gates stay open. The earlier layout-preview evidence below is historical and does not describe the current native save path.
 
 ## 5 Time entry and timeline interaction
 
@@ -441,5 +464,6 @@ These references inform navigation, search and writing patterns. Their full feat
 | 1.26 | 12 December 2026 | Recorded the quieter desktop direction, broad drag region, shared Work/meeting timeline and continuous zoom. Confirmed explicit meeting time treatment with optional remembered choice. Added a labelled native-hosted layout preview; manual blocks and weekly repeat remain in-memory examples without authoritative accounting or recurrence. |
 | 1.27 | 12 December 2026 | Responded to the quieter layout feeling sterile: optional time descriptions, populated disposable agency data, prominent live clock, continuous full-height writing with an ephemeral hint and floating tools. Dashboard reminder capture preserves window size; pill Quit moves behind its menu. Zoom and meeting treatment flow are retained. Styling remains under review; accounting/recurrence and W01 gates stay explicit. |
 | 1.28 | 12 December 2026 | Made the meetings/time-block merger explicit: one user-facing block and shared creation/editing/manipulation flow, extended by Meeting options. Preserve identity and links; logging a reservation must not duplicate the block. Production storage and recurrence contracts remain open. |
+| 1.29 | 12 December 2026 | Consolidated prototype main through PR #6 with the Windows branch. Preserved both revision histories and mapped prototype R36–R40/O14–O16 into the governing requirements. Retained the reviewed overlap, conversion-link and whole-day reminder fixes. Added isolated saved native work/meeting records, C# default credit, note navigation, reminder edits/Undo and a weekly clipboard handoff; remaining production/acceptance gates stay explicit. |
 
 For future changes, update the affected requirement and its status, resolve or add the relevant open decision, revise the affected validation scenario and add a brief revision entry. If a prototype temporarily diverges, label the experiment and its intended test rather than silently changing the governing rule.

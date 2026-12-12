@@ -23,7 +23,9 @@ const reminders=[
   ['Northstar','Pull together the campaign references',230],
   ['Acme','Book ten minutes for the spokesperson brief',285]
 ].map(([account,action,offset])=>({id:randomUUID(),account,action,due:new Date(+now+offset*60000).toISOString()}));
+const day=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const work=[['Agency time',510,540,'Team planning',false],['Acme',540,615,'Press office',false],['Acme',615,645,'Media engagement',false],['Beacon',630,690,'Launch planning',false],['Beacon',690,720,'Copy review',false],['Northstar',720,765,'Strategy',false],['Agency time',765,795,'Internal catch-up',true],['Northstar',795,840,'Audience research',false],['Acme',840,930,'Approval copy',false],['Acme',845,890,'Client call',true],['Beacon',930,960,'Press office',false],['Acme',960,1020,'Launch preparation',false]].map(([account,start,end,description,meeting])=>({id:randomUUID(),revision:0,day,account,start,end,description,meeting,treatment:description==='Client call'?'reservation':'work',noteIds:description==='Client call'?[notes[0].id]:[]}));
 fs.mkdirSync(destination,{recursive:true});
-fs.writeFileSync(path.join(destination,'workspace.dev.json'),JSON.stringify({format:1,revision:0,notes,reminders,sessions:[],active:null,lastSeen:null},null,2),{flag:'wx'});
+fs.writeFileSync(path.join(destination,'workspace.dev.json'),JSON.stringify({format:1,revision:0,notes,reminders,work,sessions:[],active:null,lastSeen:null},null,2),{flag:'wx'});
 fs.writeFileSync(path.join(destination,'demo-workspace'),'Fictional agency review data. Not a real timesheet.\n',{flag:'wx'});
-console.log('Created fictional review notes and reminders in '+path.relative(path.resolve(__dirname,'..'),destination)+'. No recorded sessions were added.');
+console.log('Created fictional review notes and reminders in '+path.relative(path.resolve(__dirname,'..'),destination)+'. Twelve work/meeting records were added to this disposable workspace; no Core sessions were added.');

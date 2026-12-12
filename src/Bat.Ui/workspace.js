@@ -6,6 +6,7 @@ let view = 'timesheets', allReminders = false, linkReturn;
 let captureBusy = false;
 let captureSequence = 0;
 let saveError = '';
+let queueSignature='';
 function banner(message) { $('banner').textContent = message; $('banner').hidden = !message; }
 function post(type, payload = {}) {
   const requestId = crypto.randomUUID();
@@ -116,10 +117,10 @@ async function openNote(id) {
   $('empty-note').hidden = true; $('document').hidden = false;
   $('notes-workspace').classList.add('editing');
   $('save-status').textContent = dirty ? 'Recovered draft · not yet saved' : 'Saved on this device'; $('retry').hidden = !dirty;
-  setView('notes'); await post('host.focus'); bat.open({id:current.id,body:current.body}); renderNotes();
+  setView('notes'); await post('host.focus'); bat.open({id:current.id,body:current.body}); renderNotes();window.batTimeline?.renderNoteLinks();
   sessionStorage.setItem('bat-note',current.id); return true;
 }
-async function capture(kind) {
+async function capture(kind,account='') {
   if (!state || captureBusy) return;
   const sequence = ++captureSequence;
   if (kind === 'reminder') {
@@ -133,15 +134,17 @@ async function capture(kind) {
     if (!(await flush())) return;
     window.batWindow.closeReminder(false); window.batWindow.setMode('main');
     const previous = new Set(state.workspace.notes.map(n=>n.id));
-    const result = await post('note.create',{account:''});
-    await openNote(result.state.workspace.notes.find(n=>!previous.has(n.id)).id);
+    const result = await post('note.create',{account});
+    await openNote(result.state.workspace.notes.find(n=>!previous.has(n.id)).id);return current.id;
   } catch(e) { banner(e.message); } finally { captureBusy = false; }
 }
 function localDate(date) { return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16); }
 function renderReminderQueue() {
   if (!state) return;
-  const rows = [...state.workspace.reminders].sort((a,b)=>new Date(a.due)-new Date(b.due));
+  const rows = state.workspace.reminders.filter(r=>!r.done).sort((a,b)=>new Date(a.due)-new Date(b.due));
   const due = rows.filter(r=>new Date(r.due)<=new Date(state.now)).length;
+  const signature=JSON.stringify([allReminders,rows,due]);if(signature===queueSignature)return;queueSignature=signature;
+  const focused=document.activeElement?.dataset.reminderAction,focusedId=document.activeElement?.dataset.reminderId;
   $('reminder-count').textContent = rows.length; $('reminder-count').hidden=!rows.length;
   $('reminder-count').setAttribute('aria-label',rows.length+' outstanding, '+due+' due');
   $('queue-label').textContent = rows.length+' outstanding · due first, then upcoming';
@@ -152,11 +155,13 @@ function renderReminderQueue() {
     row.classList.toggle('due',new Date(r.due)<=new Date(state.now));
     const copy = text('div','','reminder-copy'); copy.append(text('strong',r.action));
     copy.append(text('small',(r.account || 'Unassigned')+' · '+new Date(r.due).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));
-    row.append(copy); list.append(row);
+    row.append(copy);const actions=text('div','','reminder-actions');
+    for(const action of ['Move','Done']){const button=text('button',action,'quiet-button');button.dataset.reminderAction=action;button.dataset.reminderId=r.id;button.onclick=action==='Move'?()=>window.batWindow.openReminder(button,r):async()=>{try{await post('reminder.update',{id:r.id,revision:r.revision||0,done:true});}catch(e){banner(e.message);}};actions.append(button);}row.append(actions);list.append(row);
   }
   list.style.maxHeight = allReminders ? '290px' : ''; list.style.overflowY = allReminders ? 'auto' : '';
   $('more-reminders').textContent = !allReminders && rows.length>4 ? '+'+(rows.length-4)+' more outstanding' : '';
   if (!rows.length) list.append(text('p','No reminders.','muted'));
+  if(focused)for(const button of list.querySelectorAll('button'))if(button.dataset.reminderId===focusedId&&button.dataset.reminderAction===focused)button.focus({preventScroll:true});
 }
 function renderTimeline() { window.batTimeline?.render(); }
 function time(hour) { return String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.round(hour%1*60)).padStart(2,'0'); }
@@ -194,7 +199,7 @@ $('show-all').onclick=()=>{allReminders=!allReminders;$('show-all').textContent=
 $('cancel-reminder').onclick=()=>window.batWindow.closeReminder();
 $('reminder-form').onsubmit=async e=>{
   e.preventDefault(); const button=e.submitter;button.disabled=true;
-  try { await post('reminder.create',{action:$('reminder-action').value,account:$('reminder-account').value,due:window.batWindow.reminderDue()});$('reminder-action').value='';window.batWindow.clearReminderDraft();window.batWindow.closeReminder();$('reminder-error').textContent=''; }
+  try { const moving=window.batWindow.moving();if(moving)await post('reminder.update',{id:moving.id,revision:moving.revision||0,due:window.batWindow.reminderDue()});else{await post('reminder.create',{action:$('reminder-action').value,account:$('reminder-account').value,due:window.batWindow.reminderDue()});$('reminder-action').value='';window.batWindow.clearReminderDraft();}window.batWindow.closeReminder();$('reminder-error').textContent=''; }
   catch(error){$('reminder-error').textContent=error.message;}finally{button.disabled=false;}
 };
 function closeLink() { $('link-dialog').close(); bat.focus(); }

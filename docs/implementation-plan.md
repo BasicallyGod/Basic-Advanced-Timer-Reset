@@ -1,6 +1,6 @@
 # BAT Windows-first implementation plan
 
-21 November 2026. Planning baseline: design specification 1.17. Status: **W01 in progress with a running Windows frame; acceptance and later-stage gates remain explicit**. See the [frame evidence](experiments/windows-production-frame.md) and [build instructions](../src/README.md).
+12 December 2026. Consolidated baseline: design specification 1.29. Status: **W01 acceptance remains open; saved development work, links, reminder edits and initial weekly handoff are implemented for review**. See the [frame evidence](experiments/windows-production-frame.md) and [build instructions](../src/README.md).
 
 The user has confirmed Windows-first delivery. Cross-platform support is a distant possibility. Keep platform dependencies behind clear boundaries; spend the initial implementation effort on dependable Windows behaviour and the agreed product flows.
 
@@ -51,7 +51,7 @@ Keep the Core dependency outside the Windows/UI modules. Introduce a separate do
 
 This is dependency order, not a commitment to eight isolated development silos. Shared contracts precede features that use them. Reminder delivery and Notes recovery need early technical work even where their full interfaces arrive later. Pilot the manual-timesheet/capture loop before declaring broad feature parity.
 
-## W01: the next concrete work package
+## W01: acceptance package
 
 1. Create the Windows application, application-service contracts and packaged UI build using supported pinned dependencies. Give development builds their own identity/data root. Keep both host experiments available for comparison.
 2. Build the actual responsive frame from the design direction: timeline remains the Timesheets anchor; Notes has room to write; quick reminder and quick note remain independent. Use fictional, populated examples initially.
@@ -64,6 +64,14 @@ This is dependency order, not a commitment to eight isolated development silos. 
 
 W01 is complete when this works in the production frame with reproducible builds and test evidence. The comparison shell's successful editor alone does not complete it.
 
+## Consolidated development workday
+
+Prototype main through PR #6 and the Windows branch now share one development baseline and specification 1.29. The separate prototype 1.15 history is retained and its requirement IDs are mapped in the canonical specification.
+
+W02 now saves one WorkBlock type for ordinary work and meetings with service-side union credit, default equal distinct-account shares, elapsed future work, stable note links, revision checks and recoverable writes. W04 has exact reminder moves, completion and process-local Undo; Windows alert delivery remains open. W05 has native block/note navigation and searchable linking; nested tags and cross-account library organisation remain separate work. W06 has a first native weekly table and clipboard handoff, with raw/credited minutes distinguished; agency mapping, budgets and transfer tracking remain open.
+
+The [development record contract](decisions/0003-development-workday-records.md) scopes these operations to the disposable store. Prototype custom-share controls do not select the native override model. W01 screen-reader/physical-display/CI acceptance and later production gates remain unchanged.
+
 ## Decisions at the point they matter
 
 | Gate | Smallest decision required | Blocks |
@@ -74,7 +82,7 @@ W01 is complete when this works in the production frame with reproducible builds
 | G4 — attention | Set queue scope/order, scheduling boundaries, overdue defaults and capture hierarchy under O04/O05/O10/O11 | Reminder/capture behaviour acceptance |
 | G5 — adoption | Confirm installed-build/data baseline, migration/reconciliation, remaining meetings/break/budget parity and actual native validation | W07 daily use and release |
 
-Until G3 is settled, provisional planned-time experiments stay outside authoritative totals/export. Future UI examples cannot silently become accounting policy. Do not require all thirteen open decisions to be settled before starting W01; resolve only the contracts needed for its durable operations, then obtain review at the relevant gate.
+The confirmed elapsed-recording and equal-account-share rules now run in the isolated C# development ledger. Planned pause/remainder, native custom allocations, project rollups, production storage and agency rounding stay gated under G2/G3; this does not approve production migration or release exports. Future UI examples cannot silently become accounting policy. Do not require all thirteen open decisions to be settled before starting W01; resolve only the contracts needed for its durable operations, then obtain review at the relevant gate.
 
 ## Verification, builds and data safety
 

@@ -35,3 +35,5 @@ The original [desktop application](https://github.com/BasicallyGod/Basic-Advance
 ## Licensing
 
 The project's licence has not yet been selected. Public visibility does not grant an open-source licence. Third-party prototype assets retain their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The consolidated development branch joins the reviewed browser work with the Windows frame. See [the workday contract](docs/decisions/0003-development-workday-records.md) and [implementation status](docs/implementation-plan.md) for saved time, note links, reminder edits and weekly handoff, including the remaining acceptance gates.

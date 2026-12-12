@@ -2,12 +2,28 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.28",
+  "specificationVersion": "1.29",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "consolidate-prototype-and-windows-histories",
+      "date": "2026-12-12",
+      "status": "consolidated_development_baseline",
+      "requirements": [
+        "R01",
+        "R02",
+        "R03",
+        "R10",
+        "R28",
+        "R29"
+      ],
+      "decision": "Bring reviewed prototype fixes and native recovery/capture into one branch, retain historical specifications, and use canonical specification 1.29. Keep browser and native evidence distinct.",
+      "implementation": "Saved native WorkBlock records, C# union/equal-account credit and elapsed planned work, identity-preserving note links/conversion, exact reminder edits, process-local Undo and initial weekly clipboard handoff. No installed database or production schema changed.",
+      "contract": "docs/decisions/0003-development-workday-records.md"
+    },
     {
       "id": "meetings-and-work-one-block",
       "date": "2026-12-12",
@@ -59,7 +75,13 @@
       "id": "native-recovery-validation-resumed",
       "status": "native_recovery_verified_remaining_w01_gates_open",
       "date": "2026-12-12",
-      "requirements": ["R03", "R05", "R29", "R34", "R35"],
+      "requirements": [
+        "R03",
+        "R05",
+        "R29",
+        "R34",
+        "R35"
+      ],
       "findings": "A failed Quit from the pill restored the full window but left its reminder drawer above the unsaved editor. Full-workspace restoration now stows that drawer without discarding its draft. Reminder capture also remembers its initiating focus target before the Windows handoff.",
       "evidence": "Native Alt+F4 and pill Quit retained failed-save writing; Retry save and process restart preserved content and note ID. The corrected native route exposes the editor directly, and the separate reminder draft survives. F6, Window-menu Escape and narrow review presets were checked. Frame regression, native build and all 14 application/recovery checks pass.",
       "limits": "Narrator is no longer running and was not restarted. Spoken reading, physical 1080p/mixed DPI and authenticated native CI remain open; this does not accept the full W01 milestone.",
@@ -69,7 +91,13 @@
       "id": "windows-keyboard-validation-followup",
       "status": "browser_fixes_verified_native_accessibility_gates_open",
       "date": "2026-12-01",
-      "requirements": ["R03", "R05", "R29", "R34", "R35"],
+      "requirements": [
+        "R03",
+        "R05",
+        "R29",
+        "R34",
+        "R35"
+      ],
       "findings": "Rapidly switching reminder capture to Quick note could apply a stale focus reply; a request sequence now prevents the older drawer from reopening. Escape now dismisses the Window menu and returns focus to its summary.",
       "evidence": "Expanded mocked-host keyboard/capture checks, production editor component checks and all 14 application/recovery/Core checks pass. The native build has zero warnings/errors.",
       "limits": "Narrator launched and its command window appeared, but its accessibility capture stalled and desktop activation/close automation failed. Spoken reading is not verified. Only one 125% display is available; physical 1080p/mixed DPI and the new native interrupted-save quit exercise remain unverified.",
@@ -79,7 +107,14 @@
       "id": "borderless-windows-connected-capture",
       "status": "borderless_direction_confirmed_native_slice_under_review",
       "date": "2026-12-01",
-      "requirements": ["R03", "R04", "R05", "R29", "R34", "R35"],
+      "requirements": [
+        "R03",
+        "R04",
+        "R05",
+        "R29",
+        "R34",
+        "R35"
+      ],
       "decision": "Remove standard Windows title-bar controls and integrate necessary window actions into BAT. Keep Quit visible and save-gated in workspace and pill; retain movement, resizing, expand/restore and taskbar minimising.",
       "implementation": "One native window and WebView retain editor/capture state while changing between workspace, clock pill and attached reminder drawer. Recording controls are optional; displayed time and active recording come from C#. Reminder drafts survive closing the drawer, switching to Quick note and restarting the development frame. Recent-note cards reopen saved documents.",
       "report": "docs/experiments/windows-production-frame.md",
@@ -313,6 +348,48 @@
       "pauseProposal": "Explore a clearer pause control integrated with the existing timer to indicate interruption or early finish. Which block it affects, what happens to the remainder and how resume works remain open in O01.",
       "remainingDesign": "Pause/remainder/resume, optional destructive correction, allocation override controls, project grouping and rounding remain open. The earlier default treating overlaps as incorrect is superseded.",
       "validation": "Allow a future 10:00–10:30 block to become recorded without another prompt, then correct it. Test early finish and pause, a live-timer collision, manual overlap and two overlapping meeting reservations."
+    },
+    {
+      "id": "overlap-credit-and-one-block-editor",
+      "status": "confirmed_direction_prototype_updated",
+      "source": "User review of the working-day prototype, 12 December 2026. The same policy is recorded in the experiment/native-notes-feasibility specification lineage.",
+      "decision": [
+        "Overlapping work is allowed and both intervals are preserved (R10, R40).",
+        "Shared elapsed minutes count once in the day total and are credited equally between accounts, with a custom share adjustable later (R40).",
+        "A meeting that counts as work follows the same policy; reservations credit nothing until logged (R38).",
+        "Meetings and ordinary blocks use one editor, can be converted in place and keep identity and links (R38).",
+        "The whole-day timeline includes today’s reminders (R10).",
+        "Allocation always reconciles with the day total: all-zero shares fall back to an equal split (R40).",
+        "A note keeps its Time link, opening the same record, when a block becomes a meeting and back (R38)."
+      ],
+      "supersedes": [
+        "overlapping recorded work is a conflict by default"
+      ],
+      "remainingDecision": "O01/O02: allocation-override controls, repeated-account grouping, export rounding, and the time-entry experiment’s replace-on-overlap flow.",
+      "lineage": "prototype branch through specification 1.15; see canonical mapping"
+    },
+    {
+      "id": "desktop-feel-zoom-meetings-and-pill-lessons",
+      "status": "confirmed_direction_prototype_pending",
+      "source": "User-reported lessons from earlier Codex prototype sessions, supplied 12 December 2026. The endorsed zoom and meeting-addition prototypes are not in this repository, so behaviour is recorded as reported and needs re-prototyping.",
+      "decision": [
+        "Compact desktop feel: reduce duplicated controls, separate boxes and padding; avoid a web-page feel, but keep substantial sample data so resized layouts are not empty (P09, R36).",
+        "Broad draggable top area instead of a small grip (R37).",
+        "Timeline keeps Work and Reminders; meetings sit within Work via a Meeting checkbox with optional recurrence (R10, R38).",
+        "Meeting accounting offers Count as work or Reservation until logged, with an optional remembered choice (R38, O14).",
+        "Zoom replaces Morning, Afternoon and Full day buttons (R10, R29, O15).",
+        "Descriptions are never mandatory (R07, R30).",
+        "Notes: title and account chip above an inviting blank page, grey prompt that disappears on focus, optional formatting controls floating near the bottom (R16, R19).",
+        "Reminder capture from the full dashboard neither shrinks the window nor leaves the view (O16).",
+        "Pill: better appearance, workspace-return control, prominent running clock, no directly exposed Quit (R39, O16)."
+      ],
+      "supersedes": [
+        "Morning/Afternoon/Full day range buttons",
+        "separate meeting lane",
+        "error-styled missing descriptions"
+      ],
+      "remainingDecision": "O14 meeting accounting and recurrence, O15 zoom interaction details, O16 window shell, pill and capture presentation.",
+      "lineage": "prototype branch through specification 1.15; see canonical mapping"
     }
   ]
 }

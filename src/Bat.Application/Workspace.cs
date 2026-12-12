@@ -4,9 +4,9 @@ using Timer.Core;
 namespace Bat.Application;
 
 public sealed record Note(Guid Id, int Revision, string Title, string Account, string Body, DateTimeOffset Updated);
-public sealed record Reminder(Guid Id, string Action, string Account, DateTimeOffset Due);
+public sealed record Reminder(Guid Id, string Action, string Account, DateTimeOffset Due, int Revision = 0, bool Done = false);
 public sealed record Workspace(int Format, int Revision, List<Note> Notes, List<Reminder> Reminders,
-    List<SessionRow> Sessions, ActiveSession? Active, DateTime? LastSeen);
+    List<SessionRow> Sessions, ActiveSession? Active, DateTime? LastSeen, List<WorkBlock>? Work = null, string? MeetingPreference = null);
 public interface IWorkspaceStore
 {
     Workspace? Load();
@@ -14,7 +14,8 @@ public interface IWorkspaceStore
     string? Notice { get; }
 }
 public sealed record Request(int Version, string RequestId, string Type, JsonElement Payload);
-public sealed record Snapshot(Workspace Workspace, string? ActiveAccount, double ElapsedSeconds, DateTime Now, string? Notice);
+public sealed record Snapshot(Workspace Workspace, string? ActiveAccount, double ElapsedSeconds, DateTime Now, string? Notice,
+    LedgerView? Ledger = null, bool CanUndo = false);
 public sealed record Reply(string RequestId, bool Ok, Snapshot State, string? Error = null);
 
 // All commands run serially on the host UI thread. Only acknowledged snapshots are durable.
@@ -26,10 +27,12 @@ public sealed class WorkspaceService
     private Workspace workspace;
     private TrackingEngine engine;
     private string? notice;
+    private Func<Workspace, Workspace>? undo;
     public WorkspaceService(IWorkspaceStore store, Func<DateTime>? now = null)
     {
         this.store = store; this.now = now ?? (() => DateTime.Now);
         workspace = store.Load() ?? new(1, 0, [], [], [], null, null);
+        workspace = workspace with { Work = workspace.Work ?? [] };
         engine = new(clock: this.now); engine.Sessions.AddRange(workspace.Sessions);
         if (workspace.Active is not null)
         {
@@ -40,7 +43,17 @@ public sealed class WorkspaceService
         }
         notice ??= store.Notice;
     }
-    public Snapshot Read() => new(workspace, engine.Active?.Account, engine.ActiveElapsed.TotalSeconds, now(), notice);
+    public Snapshot Read()
+    {
+        var instant = now();
+        return new(workspace, engine.Active?.Account, engine.ActiveElapsed.TotalSeconds, instant, notice,
+            WorkLedger.Read(workspace, engine.Active, instant), undo is not null);
+    }
+    public string WeekText(string day)
+    {
+        if (!WorkLedger.ValidDay(day)) throw new InvalidOperationException("Choose a valid week.");
+        return WorkLedger.WeekText(Read().Ledger!, day);
+    }
     public void Checkpoint()
     {
         if (engine.Active is null) return;
@@ -56,9 +69,52 @@ public sealed class WorkspaceService
             var p = request.Payload;
             var notes = workspace.Notes.ToList(); var reminders = workspace.Reminders.ToList();
             var next = workspace with { Revision = workspace.Revision + 1, Notes = notes, Reminders = reminders };
+            Func<Workspace, Workspace>? nextUndo = null;
             switch (request.Type)
             {
                 case "read": return new(request.RequestId, true, Read());
+                case "work.save":
+                    var work = workspace.Work!.ToList();
+                    var workId = p.TryGetProperty("id", out var token) && token.ValueKind != JsonValueKind.Null ? token.GetGuid() : Guid.NewGuid();
+                    var existing = work.FindIndex(b => b.Id == workId);
+                    var expected = p.GetProperty("revision").GetInt32();
+                    if (existing < 0 && expected != 0 || existing >= 0 && work[existing].Revision != expected)
+                        throw new InvalidOperationException("This block changed. Reopen it before editing.");
+                    if (existing < 0 && token.ValueKind != JsonValueKind.Null && token.ValueKind != JsonValueKind.Undefined)
+                        throw new InvalidOperationException("This block no longer exists.");
+                    var meeting = p.GetProperty("meeting").GetBoolean();
+                    var block = new WorkBlock(workId, expected + 1, Text(p, "day", 10), Text(p, "account", 100).Trim(),
+                        p.GetProperty("start").GetInt32(), p.GetProperty("end").GetInt32(), Text(p, "description", 500),
+                        meeting, meeting ? Text(p, "treatment", 20) : "work", existing < 0 ? [] : work[existing].NoteIds);
+                    if (!WorkLedger.Valid(block)) throw new InvalidOperationException("Choose an account, date and valid interval.");
+                    if (existing < 0) work.Add(block); else work[existing] = block;
+                    next = next with { Work = work, MeetingPreference = meeting ? (p.GetProperty("remember").GetBoolean() ? block.Treatment : null) : workspace.MeetingPreference };
+                    nextUndo = UndoWork(workspace.Work!, workspace.MeetingPreference); break;
+                case "work.link":
+                    var linkedWork = workspace.Work!.ToList();
+                    var linkIndex = linkedWork.FindIndex(b => b.Id == p.GetProperty("id").GetGuid());
+                    if (linkIndex < 0 || linkedWork[linkIndex].Revision != p.GetProperty("revision").GetInt32())
+                        throw new InvalidOperationException("This block changed. Reopen it before linking.");
+                    var noteId = p.GetProperty("noteId").GetGuid();
+                    if (!notes.Any(n => n.Id == noteId)) throw new InvalidOperationException("The note no longer exists.");
+                    linkedWork[linkIndex] = linkedWork[linkIndex] with { Revision = linkedWork[linkIndex].Revision + 1,
+                        NoteIds = linkedWork[linkIndex].NoteIds.Append(noteId).Distinct().ToList() };
+                    next = next with { Work = linkedWork }; nextUndo = UndoWork(workspace.Work!, workspace.MeetingPreference); break;
+                case "reminder.update":
+                    var reminderIndex = reminders.FindIndex(r => r.Id == p.GetProperty("id").GetGuid());
+                    if (reminderIndex < 0 || reminders[reminderIndex].Revision != p.GetProperty("revision").GetInt32())
+                        throw new InvalidOperationException("This reminder changed. Reopen it before editing.");
+                    var changedReminder = reminders[reminderIndex];
+                    var updatedDue = p.TryGetProperty("due", out var dueToken) ? dueToken.GetDateTimeOffset() : changedReminder.Due;
+                    var updatedDone = p.TryGetProperty("done", out var doneToken) ? doneToken.GetBoolean() : changedReminder.Done;
+                    if (updatedDue != changedReminder.Due && updatedDue <= new DateTimeOffset(now()))
+                        throw new InvalidOperationException("Choose a reminder time in the future.");
+                    reminders[reminderIndex] = changedReminder with { Revision = changedReminder.Revision + 1, Due = updatedDue, Done = updatedDone };
+                    nextUndo = current => current with { Reminders = current.Reminders.Select(r => r.Id == changedReminder.Id
+                        ? changedReminder with { Revision = Math.Max(r.Revision, changedReminder.Revision) + 1 } : r).ToList() }; break;
+                case "workspace.undo":
+                    if (undo is null) throw new InvalidOperationException("There is no change to undo.");
+                    next = undo(workspace) with { Revision = workspace.Revision + 1 }; break;
                 case "note.create":
                     notes.Insert(0, new(Guid.NewGuid(), 0, "", Text(p, "account", 100), "", DateTimeOffset.Now)); break;
                 case "note.save":
@@ -72,6 +128,7 @@ public sealed class WorkspaceService
                     var action = Text(p, "action", 4000).Trim();
                     if (action.Length == 0) throw new InvalidOperationException("Give the reminder an action.");
                     var due = p.GetProperty("due").GetDateTimeOffset();
+                    if (due <= new DateTimeOffset(now())) throw new InvalidOperationException("Choose a reminder time in the future.");
                     reminders.Add(new(Guid.NewGuid(), action, Text(p, "account", 100), due)); break;
                 case "timer.toggle":
                     // Roll back both engine and workspace if the durable write fails.
@@ -93,11 +150,16 @@ public sealed class WorkspaceService
                 default: throw new InvalidOperationException("Unknown command.");
             }
             store.Save(next); workspace = next;
+            if (request.Type == "workspace.undo") undo = null;
+            else if (nextUndo is not null) undo = nextUndo;
             return new(request.RequestId, true, Read());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException or KeyNotFoundException or FormatException or ArgumentException)
         { return new(request.RequestId, false, Read(), e.Message); }
     }
+    private static Func<Workspace, Workspace> UndoWork(List<WorkBlock> previous, string? preference) => current => current with {
+        Work = previous.Select(b => b with { Revision = Math.Max(b.Revision, current.Work!.Find(x => x.Id == b.Id)?.Revision ?? 0) + 1 }).ToList(),
+        MeetingPreference = preference };
     private TrackingEngine CopyEngine()
     {
         // The closure switches to the real clock after reconstructing the exact active start.

@@ -34,8 +34,11 @@ public sealed class DevelopmentStore(string directory) : IWorkspaceStore
         if (data.Notes is null || data.Reminders is null || data.Sessions is null || data.Revision < 0
             || data.Notes.Any(n => n.Id == Guid.Empty || n.Revision < 0 || n.Body is null || n.Title is null || n.Account is null)
             || data.Notes.Select(n => n.Id).Distinct().Count() != data.Notes.Count
-            || data.Reminders.Any(r => r.Id == Guid.Empty || r.Action is null || r.Account is null)) throw new JsonException("Invalid workspace records.");
-        return data;
+            || data.Reminders.Any(r => r.Id == Guid.Empty || r.Action is null || r.Account is null || r.Revision < 0)
+            || data.Work?.Any(b => !WorkLedger.Valid(b) || b.NoteIds.Any(id => !data.Notes.Any(n => n.Id == id))) == true
+            || data.Work?.Select(b => b.Id).Distinct().Count() != data.Work?.Count
+            || data.MeetingPreference is not (null or "work" or "reservation")) throw new JsonException("Invalid workspace records.");
+        return data with { Work = data.Work ?? [] };
     }
     public void Save(Workspace workspace)
     {
