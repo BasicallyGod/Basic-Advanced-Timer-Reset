@@ -20,3 +20,4 @@
 #bat-day-dashboard .zoom-controls{align-items:center}#bat-day-dashboard .zoom-range{padding:0 8px 0 6px;font-size:11px;white-space:nowrap}#bat-day-dashboard .zoom-controls button:disabled{opacity:.4;cursor:default}#bat-day-dashboard [data-day-timeline]:focus-visible{outline:2px solid var(--select);outline-offset:4px;border-radius:6px}
 @media(max-width:620px){#bat-day-dashboard .zoom-range{display:none}}
 #bat-day-dashboard .check{display:flex;align-items:center;gap:8px}#bat-day-dashboard .check input{width:17px;height:17px;flex:none;padding:0}#bat-day-dashboard .meeting-options{display:grid;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--side)}#bat-day-dashboard .accounting{display:grid;gap:7px}
+#bat-day-dashboard .shared-time{display:grid;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--side)}#bat-day-dashboard .shared-time p{margin:0}

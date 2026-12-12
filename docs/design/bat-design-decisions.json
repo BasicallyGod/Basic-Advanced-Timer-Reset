@@ -2,12 +2,28 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.13",
+  "specificationVersion": "1.14",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "overlap-credit-and-one-block-editor",
+      "status": "confirmed_direction_prototype_updated",
+      "source": "User review of the working-day prototype, 12 December 2026. The same policy is recorded in the experiment/native-notes-feasibility specification lineage.",
+      "decision": [
+        "Overlapping work is allowed and both intervals are preserved (R10, R40).",
+        "Shared elapsed minutes count once in the day total and are credited equally between accounts, with a custom share adjustable later (R40).",
+        "A meeting that counts as work follows the same policy; reservations credit nothing until logged (R38).",
+        "Meetings and ordinary blocks use one editor, can be converted in place and keep identity and links (R38).",
+        "The whole-day timeline includes today’s reminders (R10)."
+      ],
+      "supersedes": [
+        "overlapping recorded work is a conflict by default"
+      ],
+      "remainingDecision": "O01/O02: allocation-override controls, repeated-account grouping, export rounding, and the time-entry experiment’s replace-on-overlap flow."
+    },
     {
       "id": "desktop-feel-zoom-meetings-and-pill-lessons",
       "status": "confirmed_direction_prototype_pending",
