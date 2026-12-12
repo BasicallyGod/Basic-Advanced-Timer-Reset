@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const pending = new Map();
 let state, current = null, dirty = false, saving = null, editSequence = 0, saveTimer;
-let view = 'timesheets', range = 'full', allReminders = false, linkReturn;
+let view = 'timesheets', allReminders = false, linkReturn;
 let captureBusy = false;
 let captureSequence = 0;
 let saveError = '';
@@ -33,7 +33,7 @@ function setView(next) {
   view = next;
   $('dashboard').hidden = next !== 'timesheets'; $('notes-workspace').hidden = next !== 'notes';
   for (const name of ['timesheets','notes']) { $(name).removeAttribute('aria-current'); if (name === next) $(name).setAttribute('aria-current','page'); }
-  $('workspace-title').textContent = next === 'notes' ? 'A place to pick up the thread.' : 'A little space for your day.';
+  $('workspace-title').textContent = next === 'notes' ? 'Notes' : 'Timesheets';
   sessionStorage.setItem('bat-view', next);
 }
 function text(tag, content, className) { const node = document.createElement(tag); node.textContent = content; if (className) node.className = className; return node; }
@@ -48,8 +48,8 @@ function renderClock() {
   if (state.activeAccount) $('timer-account').value = state.activeAccount;
   $('record-dot').classList.toggle('active', !!state.activeAccount);
   $('timer-status').textContent = state.activeAccount ? 'Recording for '+state.activeAccount : 'Ready when you need it';
-  window.batWindow?.renderClock(state);
-  $('date').textContent = new Date(state.now).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  window.batWindow?.renderClock(state); window.batTimeline?.updateNow(state.now);
+  $('date').textContent = new Date(state.now).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 }
 function renderNotes() {
   if (!state) return;
@@ -141,9 +141,10 @@ function renderReminderQueue() {
   if (!state) return;
   const rows = [...state.workspace.reminders].sort((a,b)=>new Date(a.due)-new Date(b.due));
   const due = rows.filter(r=>new Date(r.due)<=new Date(state.now)).length;
-  $('reminder-count').textContent = due+' due';
+  $('reminder-count').textContent = rows.length; $('reminder-count').hidden=!rows.length;
+  $('reminder-count').setAttribute('aria-label',rows.length+' outstanding, '+due+' due');
   $('queue-label').textContent = rows.length+' outstanding · due first, then upcoming';
-  $('show-all').textContent = allReminders ? 'Show fewer' : 'Show all';
+  $('show-all').textContent = allReminders ? 'Less' : 'All';
   const list = $('reminder-list'); list.replaceChildren();
   for (const r of rows.slice(0,allReminders ? rows.length : 4)) {
     const row = text('div','','reminder-row'); row.id='reminder-'+r.id;
@@ -154,33 +155,9 @@ function renderReminderQueue() {
   }
   list.style.maxHeight = allReminders ? '290px' : ''; list.style.overflowY = allReminders ? 'auto' : '';
   $('more-reminders').textContent = !allReminders && rows.length>4 ? '+'+(rows.length-4)+' more outstanding' : '';
-  if (!rows.length) list.append(text('p','Nothing waiting for you. Add a reminder when something needs a second look.','muted'));
+  if (!rows.length) list.append(text('p','No reminders.','muted'));
 }
-const examples = [{start:9,end:10.25,account:'Acme',title:'Press office',style:''},{start:10.5,end:11.5,account:'Beacon',title:'Launch planning',style:'beacon'},{start:12,end:12.75,account:'Northstar',title:'Strategy',style:'northstar'},{start:14,end:15.5,account:'Acme',title:'Client call',style:''}];
-function renderTimeline() {
-  const [from,to] = range==='morning' ? [8,13] : range==='afternoon' ? [12,18] : [8,18];
-  $('axis').replaceChildren(...Array.from({length:6},(_,i)=>text('span',String(Math.round(from+(to-from)*i/5)).padStart(2,'0')+':00')));
-  for (const name of ['work-track','meeting-track','reminder-track']) $(name).replaceChildren();
-  function block(entry,track) {
-    if (entry.end<=from || entry.start>=to) return;
-    const el = text('button','','block '+entry.style);
-    el.style.left = (Math.max(entry.start,from)-from)/(to-from)*100+'%';
-    el.style.width = (Math.min(entry.end,to)-Math.max(entry.start,from))/(to-from)*100-.7+'%';
-    el.append(text('strong',entry.account)); if (track==='work-track') el.append(text('small',entry.title));
-    el.setAttribute('aria-label',entry.account+' '+entry.title+' example');
-    el.onclick = () => { $('selection').textContent = entry.account+' · '+entry.title+' · '+time(entry.start)+'–'+time(entry.end)+' · Example only'; };
-    $(track).append(el);
-  }
-  examples.forEach(e=>block(e,'work-track'));
-  block({start:14,end:15,account:'Acme client call',title:'Meeting reservation',style:''},'meeting-track');
-  for (const r of state?.workspace.reminders || []) {
-    const d = new Date(r.due), now = new Date(state.now), hour = d.getHours()+d.getMinutes()/60;
-    if (d.toDateString()!==now.toDateString()||hour<from||hour>to) continue;
-    const marker = text('button','◆','marker'); marker.style.left=(hour-from)/(to-from)*100+'%'; marker.setAttribute('aria-label',r.action+' at '+time(hour));
-    marker.onclick = () => { allReminders=true;renderReminderQueue(); const row=$('reminder-'+r.id);row?.classList.add('selected');row?.scrollIntoView({block:'nearest'}); };
-    $('reminder-track').append(marker);
-  }
-}
+function renderTimeline() { window.batTimeline?.render(); }
 function time(hour) { return String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.round(hour%1*60)).padStart(2,'0'); }
 function renderRecent() {
   const list = $('recent-work'); list.replaceChildren();
@@ -188,7 +165,7 @@ function renderRecent() {
     const el = text('div','','work-row'), name = text('div',row.account); name.append(text('small',row.date+' · '+row.start.slice(0,5)+'–'+row.end.slice(0,5)));
     el.append(name,text('span',row.minutes+' min')); list.append(el);
   }
-  if (!state.workspace.sessions.length) list.append(text('p','Your recorded work will appear here. The timeline above shows fictional layout examples.','muted'));
+  if (!state.workspace.sessions.length) list.append(text('p','No logged work yet.','muted'));
 }
 // The same tested editor is hosted within the complete frame. Its messages stay local to this module.
 window.invokeCSharpAction = body => {
@@ -203,7 +180,6 @@ window.invokeCSharpAction = body => {
 };
 $('timesheets').onclick=()=>{flush();setView('timesheets');};
 $('notes').onclick=()=>setView('notes');
-document.querySelector('.brand').onclick=e=>{e.preventDefault();setView('timesheets');};
 for (const id of ['quick-note','new-note','empty-create','call-note']) $(id).onclick=()=>capture('note');
 $('quick-reminder').onclick=()=>capture('reminder');
 $('compact').onclick=async()=>{if(await flush()) notify('host.hide');};
@@ -212,8 +188,8 @@ $('timer-toggle').onclick=async()=>{try{await post('timer.toggle',{account:$('ti
 $('note-title').oninput=changed;$('note-account').onchange=changed;$('retry').onclick=flush;
 $('search').oninput=renderNotes;$('account-filter').onchange=renderNotes;
 $('back-library').onclick=async()=>{if(await flush()) $('notes-workspace').classList.remove('editing');};
-$('show-all').onclick=()=>{allReminders=!allReminders;renderReminderQueue();};
-document.querySelectorAll('[data-range]').forEach(button=>button.onclick=()=>{range=button.dataset.range;document.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderTimeline();});
+$('show-all').onclick=()=>{allReminders=!allReminders;$('show-all').textContent=allReminders?'Less':'All';renderReminderQueue();};
+
 $('cancel-reminder').onclick=()=>window.batWindow.closeReminder();
 $('reminder-form').onsubmit=async e=>{
   e.preventDefault(); const button=e.submitter;button.disabled=true;

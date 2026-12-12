@@ -44,7 +44,7 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('button',{name:'Show recording controls',exact:true}).click();await page.getByRole('button',{name:'Start recording',exact:true}).click();
     await page.getByRole('button',{name:'+ Reminder',exact:false}).click();
     await page.getByLabel('What needs your attention?').fill('Chase campaign approval');
-    await page.getByLabel('Account',{exact:true}).selectOption('Beacon');
+    await page.locator('#reminder-form').getByLabel('Account',{exact:true}).selectOption('Beacon');
     const future=new Date(Date.now()+2*3600000),local=new Date(future.getTime()-future.getTimezoneOffset()*60000).toISOString();
     await page.locator('#reminder-day').fill(local.slice(0,10));await page.getByLabel('Reminder hour',{exact:true}).fill(local.slice(11,13));await page.getByLabel('Reminder minute',{exact:true}).fill(local.slice(14,16));
     await page.getByRole('button',{name:'Set reminder',exact:true}).click();
@@ -108,7 +108,7 @@ const server=http.createServer((req,res)=>{
     assert(await page.evaluate(()=>commands.some(c=>c.type==='host.expand')));
     await page.locator('#compact').click();
     assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.getByRole('button',{name:'Quit BAT',exact:true}).isVisible(),true);
-    assert(await page.evaluate(()=>{const bar=document.querySelector('.gadget-bar');return bar.scrollWidth<=bar.clientWidth;}),'compact controls must fit in one row');
+    assert(await page.evaluate(()=>{const bar=document.getElementById('app-header');return bar.scrollWidth<=bar.clientWidth;}),'compact controls must fit in one row');
     assert((await page.locator('#wall-clock').textContent()).trim());
     await page.locator('#quick-reminder').click();await page.getByLabel('What needs your attention?').fill('Keep this attached draft');
     const hourBefore=Number(await page.getByLabel('Reminder hour',{exact:true}).inputValue());
@@ -131,6 +131,7 @@ const server=http.createServer((req,res)=>{
     await page.keyboard.press('Tab');assert(await page.locator('#note-account').evaluate(el=>el===document.activeElement));
     await page.keyboard.press('F6');await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
     await page.locator('.window-menu summary').focus();await page.keyboard.press('Enter');await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>document.activeElement===document.getElementById('move-window'));
     assert(await page.locator('#move-window').evaluate(el=>el===document.activeElement));await page.keyboard.press('Enter');
     assert(await page.evaluate(()=>commands.some(c=>c.type==='host.move')));
     await page.locator('.window-menu summary').focus();await page.keyboard.press('Space');await page.keyboard.press('Escape');
@@ -158,7 +159,45 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#reminder-dialog').isVisible(),false,'Native recovery must expose the workspace without a drawer above it');
     await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
     assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');await page.keyboard.press('Escape');
+    // The quiet frame keeps one work track, broad dragging and shared-axis zoom.
+    await page.getByRole('button',{name:'Timesheets',exact:true}).click();
+    assert.equal(await page.locator('#meeting-track,[data-range]').count(),0);
+    assert(await page.evaluate(()=>{const bar=document.getElementById('window-drag-region');return bar.getBoundingClientRect().width>=innerWidth-20&&bar.getBoundingClientRect().height>=28&&getComputedStyle(bar).getPropertyValue('-webkit-app-region')==='drag';}));
+    const meeting=page.getByRole('button',{name:/Acme · Client call.*Meeting.*Reservation.*Weekly/});await meeting.click();
+    await page.getByRole('button',{name:'Zoom in',exact:true}).click();
+    assert(await page.evaluate(()=>document.getElementById('timeline').scrollWidth>document.getElementById('timeline-scroll').clientWidth));
+    assert.equal(await meeting.getAttribute('aria-pressed'),'true');
+    await page.getByRole('button',{name:'Zoom out',exact:true}).click();
+    // Meeting treatment is an explicit option, with a reversible remembered choice.
+    await page.locator('#add-time').click();await page.locator('#entry-description').fill('Launch catch-up');
+    await page.locator('#entry-start').fill('14:05');await page.locator('#entry-end').fill('14:35');
+    await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
+    assert.equal(await page.locator('[name="meeting-credit"]:checked').count(),0);
+    await page.getByRole('radio',{name:'Reservation until logged',exact:true}).check();
+    await page.getByRole('checkbox',{name:'Remember my choice',exact:true}).check();await page.locator('#entry-repeat').selectOption('weekly');
+    await page.getByRole('button',{name:'Place block',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:/Launch catch-up.*Meeting.*Reservation.*Weekly/}).count(),1);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('test-host')).workspace.sessions.length),0,'Layout previews must not enter the ledger');
+    await page.locator('#add-time').click();await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
+    assert.equal(await page.getByRole('radio',{name:'Reservation until logged',exact:true}).isChecked(),true);
+    assert.equal(await page.locator('#entry-repeat').inputValue(),'none','Remembering credit must not silently make another series');
+    await page.locator('#entry-description').fill('Logged meeting');await page.locator('#entry-start').fill('15:10');await page.locator('#entry-end').fill('15:25');
+    await page.getByRole('radio',{name:'Count as work',exact:true}).check();await page.getByRole('checkbox',{name:'Remember my choice',exact:true}).uncheck();
+    await page.getByRole('button',{name:'Place block',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:/Logged meeting.*Meeting.*Count as work/}).count(),1);
+    await page.locator('#add-time').click();await page.getByRole('checkbox',{name:'Meeting',exact:true}).check();
+    assert.equal(await page.locator('[name="meeting-credit"]:checked').count(),0);await page.keyboard.press('Escape');
+    await page.evaluate(()=>{const snapshot=JSON.parse(localStorage.getItem('test-host'));snapshot.workspace.reminders.push({id:'late-review',action:'Late approval',account:'Acme',due:'2026-11-21T22:00:00'});batFrame.receive({data:{type:'state',payload:snapshot}});});
+    assert.equal(await page.locator('#axis').textContent().then(value=>value.includes('22:00')),true,'Whole-day bounds must include late reminders');
+    assert.equal(await page.getByRole('button',{name:'Late approval at 22:00',exact:true}).count(),1);
+    for(const width of [1100,600,420]){
+      await page.setViewportSize({width,height:720});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Quiet frame overflow at '+width);
+      assert.equal(await page.getByRole('button',{name:'Quit',exact:true}).isVisible(),true);
+      if(width<700)assert(await page.locator('.reminder-surface').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('.notes-peek').getBoundingClientRect().top));
+      if(process.env.BAT_FRAME_SCREENSHOTS){fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});await page.screenshot({path:path.join(root,'artifacts','quiet-frame-'+width+'.png')});}
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS: complete frame capture, retrieval, links, failure/retry, restart identity, independent recording, save-gated quitting, attached drafts, time rollover, keyboard shell/editor/drawer routes, competing capture focus and 600/420px layouts. Host is mocked; native evidence remains separate.');
+    console.log('PASS: complete frame capture, retrieval, links, failure/retry, restart identity, independent recording, save-gated quitting, attached drafts, time rollover, keyboard shell/editor/drawer routes, competing capture focus, shared meeting track, zoom, reversible meeting defaults and 600/420px layouts. Host is mocked; native evidence remains separate.');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

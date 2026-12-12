@@ -41,7 +41,7 @@ internal sealed class WorkspaceWindow : BorderlessWindow
     public WorkspaceWindow(string directory)
     {
         this.directory = directory; service = new(new DevelopmentStore(directory));
-        Text = "BAT Reset — development"; ClientSize = new(1100, 800); MinimumSize = new(420, 500);
+        Text = "BAT Reset — development"; ClientSize = new(900, 620); MinimumSize = new(420, 500);
         AutoScaleDimensions = new(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         Controls.Add(web);
         ResizeEnd += (_, _) => WriteLayoutDiagnostics();

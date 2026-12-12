@@ -10,7 +10,7 @@ internal class BorderlessWindow : Form
     {
         FormBorderStyle = FormBorderStyle.None;
         Padding = new(5);
-        BackColor = Color.FromArgb(49, 93, 74);
+        BackColor = Color.FromArgb(220, 227, 216);
         AccessibleName = "BAT workspace";
     }
     protected override CreateParams CreateParams

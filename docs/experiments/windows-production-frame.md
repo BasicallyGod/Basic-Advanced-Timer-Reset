@@ -1,8 +1,8 @@
 # Windows production frame progress
 
-Updated 12 December 2026. W01 status: **running development slice; acceptance gates remain open**. Relevant requirements: R01–R05, R11–R20, R29, R33–R35. Open contracts: O03/O07/O09/O11/O13.
+Updated 12 December 2026. W01 status: **running development slice; acceptance gates remain open**. Relevant requirements: R01–R06, R10–R20, R28–R29, R33–R35. Open contracts: O03/O07/O09/O11/O13.
 
-The complete Windows frame now hosts Timesheets and Notes together. A prominent reminder action opens a short action/account/exact-time form. Quick note opens the Markdown writing surface directly, without requiring a title, account or time block. The timeline remains the dashboard anchor, with a meeting lane and reminder points. Its work/meeting blocks are fictional layout examples; they are excluded from the Core ledger. Reminders precede Recent work when the lower panels stack.
+The complete Windows frame now hosts Timesheets and Notes together. A prominent reminder action opens a short action/account/exact-time form. Quick note opens the Markdown writing surface directly, without requiring a title, account or time block. The timeline remains the dashboard anchor, with meetings inside Work and a separate reminder track. Its work/meeting blocks are fictional layout examples; they are excluded from the Core ledger. Reminders precede recent notes and the folded Logged work list when the lower areas stack.
 
 ## Implemented boundaries
 
@@ -12,9 +12,9 @@ The complete Windows frame now hosts Timesheets and Notes together. A prominent 
 
 The UI keeps an additional recovery draft in the isolated WebView profile, tracks acknowledgement/revision state and exposes Not saved plus Retry save after a failed write. Native Quit asks the UI to flush first, then checkpoints the clock; a failed save prevents quitting. The main header and pill expose Quit. Windows close commands use the same save/checkpoint path. Native shortcuts are provisional Ctrl+Alt+N/R and report registration conflicts.
 
-Following the user's borderless direction, one native window/WebView now changes between the full workspace, compact clock pill and attached reminder drawer. The standard title bar/buttons are absent. The dotted grip and unused header space use [WebView2's native drag regions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2settings.isnonclientregionsupportenabled); the workspace edges retain native resizing. A Window menu provides keyboard movement, expand/restore and taskbar minimising. Minimise to pill preserves the workspace bounds; BAT restores the workspace. The frame retains its taskbar entry during validation. Exact placement, styling and cross-monitor behaviour remain under O09/O11.
+Following the user's borderless direction, one native window/WebView now changes between the full workspace, compact clock pill and attached reminder drawer. The standard title bar/buttons are absent. The broad top strip uses [WebView2's native drag regions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2settings.isnonclientregionsupportenabled); the workspace edges retain native resizing. A Window menu provides keyboard movement, expand/restore and taskbar minimising. Minimise to pill preserves the workspace bounds; BAT restores the workspace. The frame retains its taskbar entry during validation. Exact placement, styling and cross-monitor behaviour remain under O09/O11.
 
-The pill shows the actual service clock, a due count and independent reminder/Quick note actions. Timer reveals the existing Core recording controls without starting/stopping recording merely by showing them. Reminder creation is an attached short action/account/day/time surface with separate typed, wheel and arrow-key hour/minute controls. Calendar rollover changes the day. Closing the drawer or switching to the full note editor preserves its isolated-profile draft across restarts. Recent-note cards reopen saved documents. This implements creation only: the existing-reminder mover, Undo and real desktop alerts remain later-stage work.
+The pill shows the actual service clock, a due count and independent reminder/Quick note actions. Timer reveals the existing Core recording controls without starting/stopping recording merely by showing them. Reminder creation is an attached short action/account/day/time surface with separate typed, wheel and arrow-key hour/minute controls. Calendar rollover changes the day. Closing the drawer or switching to the full note editor preserves its isolated-profile draft across restarts. Recent-note rows reopen saved documents. This implements creation only: the existing-reminder mover, Undo and real desktop alerts remain later-stage work.
 
 The host maps packaged assets to a fixed local HTTPS origin, denies cross-origin folder access, rejects other navigation/popups and permission requests, and accepts messages only from the application document. A restrictive content policy blocks network requests and embedded frames. The bridge offers named operations; it does not expose arbitrary native script execution. WebView's profile and recovery data remain in the development root.
 
@@ -73,6 +73,24 @@ The repository was clean at `a03b6b2` on resumption. Narrator, Narrator Home and
 The focus regression also identified why the reminder return target must be captured at the initiating action, before waiting for the Windows focus reply. That target is now passed explicitly into the drawer. The browser regression covers keyboard return, full-workspace restoration through both its BAT button and native mode event, and preservation/reopening of the reminder draft. It waits for the existing link-dialog focus restoration rather than assuming that callback has already completed.
 
 The updated native build has zero warnings/errors. The expanded frame regression and all 14 application/persistence/Core checks pass. The final build remains open for review with acknowledged test writing and no fault-injection marker. These results complete the previously blocked native failed-save exercise; they do not establish screen-reader acceptance or production readiness.
+
+## Quieter desktop and meeting-entry preview, 12 December
+
+User feedback identified duplicated top controls, a small drag target, excessive card framing/padding and too much explanatory text. The revised frame uses one compact toolbar below a 30-pixel draggable strip. The timeline shares one Work track for ordinary blocks and meetings, packing only overlapping intervals into extra rows. Reminders retain their own aligned track and bounded list. Recent notes are compact document rows; Logged work is folded away. The development default is 900×620, not an accepted minimum size.
+
+Zoom replaces Morning/Afternoon/Full day buttons. The slider, plus/minus and Ctrl+wheel change scale around the visible time anchor; horizontal scrolling moves through the day. Selection survives zoom, and whole-day bounds include late reminder times. Animated zoom/pan continuity remains final interaction work.
+
+Add time is labelled **Timeline preview only**. Meeting reveals Count as work / Reservation until logged, Remember my choice and sample Weekly repeat. Both treatments and the optional reversible default are confirmed product direction. In this slice, placed blocks exist only in memory, the preference lives in the isolated WebView profile, and repeat is only a marker on one example. No authoritative session, credited allocation, future occurrence or production schema is created. W02/O08 must implement those contracts.
+
+| Evidence | Result and limits |
+| --- | --- |
+| Mocked-host frame | Passes independent capture, failure/retry, restart identity, save-gated Quit, drawer recovery, keyboard routes and competing capture. New checks cover shared meetings, selection through zoom, explicit/reversible remembered treatment, recurrence resetting, late reminder bounds and 1100/600/420 layouts. |
+| Editor focus | The regression exposed vendor focus queuing a delayed refocus after F6, stealing a subsequent Tab into the Window menu. The wrapper now focuses the editable DOM synchronously. Production editor component checks pass list/link editing, formatting Undo, selection/F6 and immediate capture. |
+| Native layout and dragging | The 900×620 frame paints correctly. Dragging from blank space in the middle of the top strip moved its screen origin from (160,160) to (310,249). Native 600/420 review presets captured widths 613/433 including the frame; one toolbar, Quit, stacked reminders and compact note writing remained available. |
+| Native meeting preview | Placed a reservation example in Work, reopened Add time, ticked Meeting and saw Reservation plus Remember my choice retained; Repeat reset to Does not repeat. This proves hosted interaction, not ledger/recurrence semantics. |
+| Build and service checks | Windows build has zero warnings/errors. All 14 application/persistence/Core checks pass. No accounting service or development snapshot schema changed. |
+
+The updated build uses the same disposable validation workspace and retains its acknowledged test note. These checks remain on one 125% display. Full assistive-technology, physical 1080p/mixed-DPI and authenticated native CI gates are unchanged. The new layout still needs user review.
 
 ## Remaining acceptance work
 

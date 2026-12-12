@@ -3,8 +3,6 @@
   let mode='main',reminderReturn,reminderLayout='pill',showRecording=localStorage.getItem('bat-recording-controls')==='true';
   const fields=['reminder-action','reminder-account','reminder-day','reminder-hour','reminder-minute'];
   $('recording-slot').append($('recording')); $('reminder-slot').append($('reminder-dialog'));
-  const recent=document.createElement('section');recent.className='recent-notes';recent.setAttribute('aria-label','Recent notes');
-  recent.innerHTML='<h2>Recent notes</h2><div id="recent-notes"></div>';document.querySelector('.recent-card').append(recent);
   function fit(){
     if(mode==='main')return;
     notify('host.layout',{mode:$('reminder-dialog').hidden?showRecording?'tracking':'pill':'drawer',height:Math.ceil($('desktop-gadget').getBoundingClientRect().height+($('banner').hidden?0:$('banner').getBoundingClientRect().height)+12)});
@@ -40,31 +38,34 @@
   function renderClock(snapshot){
     $('wall-clock').textContent=new Date(snapshot.now).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
     const due=snapshot.workspace.reminders.filter(r=>new Date(r.due)<=new Date(snapshot.now)).length;
-    $('pill-count').textContent=due+' due';$('tracking-controls').textContent=snapshot.activeAccount?'● Timer':'Timer';
-    $('tracking-controls').title=snapshot.activeAccount?'Recording for '+snapshot.activeAccount:'Show or hide recording controls';
+    $('pill-count').textContent=due+' due';$('pill-count').hidden=!due;
+    $('tracking-controls').classList.toggle('active',!!snapshot.activeAccount);
     $('tracking-controls').setAttribute('aria-label',(showRecording?'Hide':'Show')+' recording controls');
   }
   function renderRecentNotes(snapshot){
     const list=$('recent-notes');list.replaceChildren();
-    for(const note of [...snapshot.workspace.notes].sort((a,b)=>b.updated.localeCompare(a.updated)).slice(0,3)){
-      const button=text('button','','recent-note');button.append(text('small',note.account||'Unassigned'),text('strong',caption(note)),text('span',note.body.replace(/[#>*_]/g,'').slice(0,125)));
+    for(const note of snapshot.workspace.notes.filter(n=>n.title.trim()||n.body.trim()).sort((a,b)=>b.updated.localeCompare(a.updated)).slice(0,3)){
+      const button=text('button','','recent-note');
+      const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');glyph.classList.add('icon');glyph.setAttribute('aria-hidden','true');const use=document.createElementNS(glyph.namespaceURI,'use');use.setAttribute('href','#i-note');glyph.append(use);
+      const title=caption(note),plain=note.body.replace(/[#>*_]/g,'').trim(),snippet=plain.startsWith(title)?plain.slice(title.length).trim():plain;
+      button.append(glyph);if(note.account)button.append(text('small',note.account));button.append(text('strong',title));if(snippet)button.append(text('span',snippet.slice(0,125)));
       button.onclick=async()=>{setMode('main');await openNote(note.id);};list.append(button);
     }
-    if(!list.children.length)list.append(text('p','Your recent notes will appear here.','muted'));
+    if(!list.children.length)list.append(text('p','No notes yet.','muted'));
   }
   for(const id of fields){$(id).addEventListener('input',saveDraft);$(id).addEventListener('change',saveDraft);}
   for(const id of ['reminder-hour','reminder-minute']){
     $(id).addEventListener('wheel',e=>{e.preventDefault();step(id,e.deltaY<0?1:-1);},{passive:false});
     $(id).addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();step(id,e.key==='ArrowUp'?1:-1);}});
   }
-  function showTracking(){ $('recording').hidden=!showRecording;$('tracking-controls').setAttribute('aria-pressed',String(showRecording));fit(); }
+  function showTracking(){ $('recording').hidden=!showRecording;$('tracking-controls').setAttribute('aria-pressed',String(showRecording));if(state)renderClock(state);fit(); }
   $('tracking-controls').onclick=()=>{showRecording=!showRecording;localStorage.setItem('bat-recording-controls',String(showRecording));showTracking();};
   $('open-workspace').onclick=()=>setMode('main');
   $('pill-quit').onclick=()=>notify('host.quit');
   $('move-grip').onclick=e=>{if(e.detail===0)notify('host.move');};
   for(const [id,command] of [['move-window','host.move'],['expand-window','host.expand'],['minimise-window','host.minimise']])$(id).onclick=()=>{document.querySelector('.window-menu').open=false;notify(command);};
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||$('link-dialog').open)return;
+    if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
     if(!$('reminder-dialog').hidden){e.preventDefault();closeReminder();return;}
     const menu=document.querySelector('.window-menu');
     if(menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}

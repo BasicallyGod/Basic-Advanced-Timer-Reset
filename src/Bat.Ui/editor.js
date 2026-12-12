@@ -24,7 +24,8 @@ window.bat = {
     this.focus();
   },
   snapshot,
-  focus(){editor?.focus();if(restoredSelection){try{editor.setSelection(...restoredSelection)}catch{}restoredSelection=null;}document.querySelector('.toastui-editor-ww-container [contenteditable]')?.focus({preventScroll:true});},
+  // The vendor focus() queues a later refocus, which can steal a subsequent Tab.
+  focus(){if(restoredSelection){try{editor.setSelection(...restoredSelection)}catch{}restoredSelection=null;}document.querySelector('.toastui-editor-ww-container [contenteditable]')?.focus({preventScroll:true});},
   remember(){restoredSelection=snapshot().selection;return snapshot();},
   restore(position){restoredSelection=position.selection;window.scrollTo(0,position.scroll||0);this.focus();},
   format(command){editor?.exec(command);this.focus();},

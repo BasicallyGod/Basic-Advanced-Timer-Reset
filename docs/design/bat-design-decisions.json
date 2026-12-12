@@ -2,12 +2,28 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.25",
+  "specificationVersion": "1.26",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "quiet-desktop-shared-meeting-timeline",
+      "date": "2026-12-12",
+      "status": "direction_confirmed_layout_preview_under_review",
+      "requirements": [
+        "R03",
+        "R06",
+        "R10",
+        "R28",
+        "R29"
+      ],
+      "decision": "Use one compact toolbar, broad draggable strip and shared desktop surface. Meetings belong in Work; zoom replaces day-part buttons. Meeting entry offers Count as work or Reservation until logged, with optional Remember my choice. Existing blocks retain their own treatment.",
+      "implementation": "Native-hosted fictional timeline preview, overlap-packed rows, zoom/pan, bounded reminders and recent-note rows. Meeting preference is provisional WebView-profile state.",
+      "limits": "Manual blocks are in-memory layout examples only. No authoritative accounting, recurrence generation, production schema or migration is implemented by this preview. O01/O08 and remaining W01 native gates stay open.",
+      "report": "docs/experiments/windows-production-frame.md"
+    },
     {
       "id": "native-recovery-validation-resumed",
       "status": "native_recovery_verified_remaining_w01_gates_open",
