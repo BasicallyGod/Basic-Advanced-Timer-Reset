@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Reminder cluster zoom</title><style>
+/* Shared styling for first-pass mockups. Palette sampled from the existing prototypes; sample data only. */
+:root {
+  --bg: #f1f2ec; --paper: #fdfcf6; --ink: #26352e; --muted: #6a7a70; --line: #dfe3d8;
+  --brand: #2f5a45; --brand-soft: #dfe9dc; --warn: #a4452c; --warn-soft: #f6e3dc;
+  --acme: #c8dcb8; --beacon: #ecd5ae; --rowan: #c3d4e6; --agency: #d9cfe3; --juniper: #d9e5bf;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--brand); }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+button.on { background: var(--brand-soft); border-color: var(--brand); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 18px 16px 60px; }
+.note { margin: 0 0 14px; padding: 9px 12px; background: #f3efdc; border-radius: var(--radius); font-size: 13px; color: #5b5632; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--brand-soft); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.spread { justify-content: space-between; }
+.sr { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+.tl{position:relative;height:190px;margin:8px 8px 0 70px;user-select:none}
+.axis{position:absolute;left:0;right:0;top:0;height:20px}
+.tick{position:absolute;top:0;font-size:11.5px;color:var(--muted);transform:translateX(-50%);transition:left .4s ease}
+.tick:after{content:"";position:absolute;left:50%;top:18px;height:150px;width:1px;background:var(--line)}
+.lane{position:absolute;left:0;right:0;height:44px;background:#eceee6;border-radius:8px}
+.lane-l{position:absolute;left:-66px;width:62px;font-size:12px;color:var(--muted);text-align:right}
+.blk{position:absolute;top:4px;bottom:4px;border-radius:6px;padding:3px 6px;font-size:12px;overflow:hidden;white-space:nowrap;transition:left .4s ease,width .4s ease}
+.pt{position:absolute;top:8px;transform:translateX(-50%);transition:left .4s ease;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;background:var(--brand-soft);border:1.5px solid var(--brand);font-size:12px;padding:0 6px;cursor:pointer}
+.pt.sel{background:var(--brand);color:#fff}
+.pt.zoomed{height:30px;padding:0 10px}
+.now{position:absolute;top:0;bottom:22px;width:2px;background:var(--brand);transition:left .4s ease}
+.crumb{display:flex;align-items:center;gap:10px;min-height:34px;margin:6px 0}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rem{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff;cursor:pointer}
+.rem.sel{border-color:var(--brand);background:var(--brand-soft)}
+.rem .t{width:48px;font-weight:600}
+@media(max-width:680px){.list{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<p class="note"><b>Mockup · closes the “cluster zoom / tuck-away” gap.</b> Click a numbered cluster on the reminder track: the timeline pans/zooms around it so every reminder is individually selectable, then nudge or complete one and return with your place intact. Honours reduced motion. Sample data; fixed clock 10:45.</p>
+<div class="card"><div class="row spread"><div><h1>Reminder clusters</h1><div class="muted small">Friday 20 November · Morning</div></div>
+<div class="row small"><label><input type="checkbox" id="hideMeet"> Tuck away meeting lane</label></div></div>
+<div class="crumb" id="crumb"></div>
+<div class="tl" id="tl"></div>
+</div>
+<div class="list"><div class="card"><h2>Reminders</h2><div id="rems"></div></div>
+<div class="card"><h2>Selected</h2><div id="sel" class="muted">Select a reminder from the track or the list.</div></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);const min=t=>+t.slice(0,2)*60+ +t.slice(3);const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const FULL=[8*60,12*60],NOW=10*60+45;let view=[...FULL],sel=null,saved=null,hide=false;
+let R=[['Chase launch approval','09:30','Acme'],['Send the revised copy','09:34','Acme'],['Call journalist back','09:41','Beacon'],['Confirm spokesperson','09:44','Acme'],['Review the press quotes','10:30','Acme'],['Call back the client','10:45','Rowan'],['Review campaign research','11:00','Acme']].map((r,i)=>({id:i,t:r[0],at:min(r[1]),a:r[2],done:false}));
+const W=()=>$('#tl').clientWidth;
+const pos=m=>(m-view[0])/(view[1]-view[0])*100+'%';
+const B=[['08:30','09:00','Beacon','--beacon'],['09:00','09:30','Acme','--acme'],['09:30','09:45','Acme','--acme'],['09:45','10:00','Agency','--agency'],['10:00','10:30','Rowan','--rowan']];
+function clusters(){const px=W(),span=view[1]-view[0],gap=34/px*span;const list=R.filter(r=>!r.done&&r.at>=view[0]-5&&r.at<=view[1]+5).sort((a,b)=>a.at-b.at);const out=[];
+ list.forEach(r=>{const l=out[out.length-1];if(l&&r.at-l.items[l.items.length-1].at<gap)l.items.push(r);else out.push({items:[r]})});return out}
+function draw(){
+ const zoomed=view[1]-view[0]<FULL[1]-FULL[0];const step=zoomed?5:60;let ticks='';for(let m=Math.ceil(view[0]/step)*step;m<=view[1];m+=step)ticks+=`<div class="tick" style="left:${pos(m)}">${hhmm(m)}</div>`;
+ const lanes=[['Work',28],hide?null:['Meetings',78],['Reminders',hide?78:128]].filter(Boolean);
+ let h=`<div class="axis">${ticks}</div>`;
+ h+=`<div class="lane" style="top:28px;overflow:hidden"></div><div class="lane-l" style="top:42px">Work</div><div class="lane" style="top:28px;overflow:hidden;background:none">`+B.map(b=>`<div class="blk" style="top:4px;height:36px;bottom:auto;left:${pos(min(b[0]))};width:calc(${pos(min(b[1]))} - ${pos(min(b[0]))});background:var(${b[3]})">${b[2]}</div>`).join('')+'</div>';
+ const rt=hide?78:128;
+ if(!hide)h+=`<div class="lane" style="top:78px"></div><div class="lane-l" style="top:92px">Meeting</div><div class="lane" style="top:78px;overflow:hidden;background:none"><div class="blk" style="top:4px;height:36px;bottom:auto;left:${pos(min('11:00'))};width:calc(${pos(min('11:30'))} - ${pos(min('11:00'))});background:#f3efdc">Launch check-in</div></div>`;
+ h+=`<div class="lane" style="top:${rt}px"></div><div class="lane-l" style="top:${rt+14}px">Reminders</div>`;
+ clusters().forEach(c=>{const mid=c.items.reduce((s,r)=>s+r.at,0)/c.items.length;
+  if(c.items.length>1)h+=`<div class="pt" data-cl="${c.items.map(r=>r.id)}" style="top:${rt+8}px;left:${pos(mid)}" title="${c.items.length} reminders — click to zoom">${c.items.length}</div>`;
+  else{const r=c.items[0];h+=`<div class="pt ${zoomed?'zoomed':''} ${sel===r.id?'sel':''}" data-id="${r.id}" style="top:${rt+8}px;left:${pos(r.at)}" title="${r.t} · ${hhmm(r.at)}">${zoomed?r.t.split(' ')[0]:'●'}</div>`}});
+ h+=`<div class="now" style="left:${pos(NOW)};${NOW<view[0]||NOW>view[1]?'display:none':''}"></div>`;
+ $('#tl').innerHTML=h;$('#tl').style.height=rt+52+'px';
+ $('#crumb').innerHTML=zoomed?`<button id="back" class="primary">← Back to Morning</button><span class="muted small">Zoomed ${hhmm(view[0])}–${hhmm(view[1])}. Your selection, drafts and timeline position are kept.</span>`:'<span class="muted small">Numbered markers group nearby reminders. Click one to zoom in.</span>';
+ document.querySelectorAll('[data-cl]').forEach(e=>e.onclick=()=>zoom(e.dataset.cl.split(',').map(Number)));
+ document.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>pick(+e.dataset.id));
+ const b=$('#back');if(b)b.onclick=()=>{view=saved||[...FULL];saved=null;draw();side()};
+ side()}
+function zoom(ids){const rs=R.filter(r=>ids.includes(r.id));const lo=Math.min(...rs.map(r=>r.at)),hi=Math.max(...rs.map(r=>r.at));const pad=Math.max(5,Math.round((hi-lo)*.4));saved=saved||[...view];view=[lo-pad,hi+pad];draw()}
+function pick(id){sel=id;draw()}
+function side(){
+ $('#rems').innerHTML=R.map(r=>`<div class="rem ${sel===r.id?'sel':''} ${r.done?'muted':''}" data-r="${r.id}"><span class="t">${hhmm(r.at)}</span><span style="flex:1;${r.done?'text-decoration:line-through':''}">${r.t}<br><span class="muted small">${r.a}</span></span></div>`).join('');
+ document.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>pick(+e.dataset.r));
+ const r=R[sel];$('#sel').innerHTML=r?`<b>${r.t}</b><div class="muted small">${r.a} · ${hhmm(r.at)}${r.done?' · done':''}</div>
+ <div class="row" style="margin-top:10px"><span class="small">Move</span><button data-n="-5">−5m</button><button data-n="5">+5m</button><button data-n="30">+30m</button><button id="dn" class="primary">Done</button></div>
+ <div class="hint">Moving changes when it comes back to you — not recorded time. Undo is offered after a move (see day dashboard).</div>`:'Select a reminder from the track or the list.';
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{r.at+=+b.dataset.n;draw()});
+ const d=$('#dn');if(d)d.onclick=()=>{r.done=true;sel=null;draw()}}
+$('#hideMeet').onchange=e=>{hide=e.target.checked;draw()};
+window.addEventListener('resize',draw);draw();
+</script></body></html>
