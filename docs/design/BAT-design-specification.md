@@ -1,6 +1,6 @@
 # Basic’s Advanced Timer Design Specification
 
-**Version 1.12 · 21 November 2026 · Working specification**
+**Version 1.13 · 12 December 2026 · Working specification**
 
 BAT combines dependable time recording and timesheet review with a capable, searchable notes library. Accounts and reminders connect those workflows. Each workspace must remain useful independently, and the shared working-day timeline must keep recorded work and outstanding reminders understandable together.
 
@@ -33,6 +33,7 @@ Use the requirement IDs when reviewing changes. Check the open decisions before 
 | P06 | Show a scannable overview and reveal detail through selection. Preserve persistent awareness of outstanding reminders through a bounded list and accurate counts. |
 | P07 | Give the active task usable space. Resizing, opening a note and returning from an edit preserve context, selection and drafts. |
 | P08 | Keep work organisation adaptable to an agency. Reusable activity labels, project structures and external-code mappings must accommodate the user’s system. |
+| P09 | Behave like a compact desktop tool, not a web page. Reduce duplicated controls, separate boxes, excess padding and verbose labels, yet keep enough realistic content that the window feels alive, particularly when resized. |
 
 ### Working pattern and equipment
 
@@ -49,7 +50,7 @@ These are logical responsibilities. Final storage structures and relationships r
 | Work destination | Identifies the account, project, prospect or internal code that work belongs to. May map to an external timesheet code. | Attribution only. |
 | Recorded time block | Stores the work interval, destination, short description and activity category where used. | Contributes once to recorded totals. |
 | Work placed ahead | Commits intended work over a future interval; BAT assumes it was worked as that time passes unless the user changes it. | Elapsed time becomes recorded automatically, without a second confirmation. Pause and conflict mechanics remain in O01. |
-| Meeting | Reserves planned time and carries meeting context. | Contributes when the user logs the work, as established in the original brief. |
+| Meeting | Planned time within the Work lane, added through Add time with a Meeting option and optional recurrence. Carries meeting context (R38). | Either counts as work or reserves time until the user logs it, as chosen. The original brief’s “contributes when the user logs the work” remains the default proposal until O14 is resolved. |
 | Note | A durable document with a title, Markdown content and optional organising context. | Writing or opening it adds no recorded time. |
 | Reminder | Brings an action back at a chosen date and time. Can carry its own details and optionally reference a note. | Moving or completing it adds no recorded time. |
 | Tag or collection | Provides optional ways to organise and retrieve notes. | None. |
@@ -63,11 +64,15 @@ The early one-reminder-per-note prototype is a temporary simplification. It is n
 
 ## 4 Desktop presence and entry points
 
-**R03 — Keep the pill compact.** Provide clear, distinct access to creating a reminder, Quick note, Add time and the reminder queue. Retain a useful outstanding-reminder count. Creating a reminder must be directly reachable without opening Notes first. Keep the bat identity and product character; use display effects selectively for short readouts and readable type for controls and content. Final placement and prominence are subject to O11.
+**R03 — Keep the pill compact.** Provide clear, distinct access to creating a reminder, Quick note, Add time and the reminder queue. Retain a useful outstanding-reminder count. Creating a reminder must be directly reachable without opening Notes first. Keep the bat identity and product character; use display effects selectively for short readouts and readable type for controls and content. Final placement and prominence are subject to O11. See R37 and R39 for the draggable top area, clock prominence and safe exit.
 
-**R04 — Support manual and live workflows.** Manual time entry is a primary action. Live recording, pause/resume, account switching and break handling remain accessible. The pill can foreground active tracking controls when recording is in use; it should accommodate someone who rarely uses the account scroller or play controls.
+**R04 — Support manual and live workflows.** Manual time entry is a primary action. Live recording, pause/resume, account switching and break handling remain accessible. The pill can foreground active tracking controls when recording is in use; it should accommodate someone who rarely uses the account scroller or play controls. Even then, the clock stays prominent so the pill conveys that BAT is alive and running (R39).
 
 **R05 — Capture from the current task.** A desktop shortcut should open Quick note from another application or monitor, including while tracking time. The complete writing surface must be available immediately. A second create-then-open step must not be required to reach the Markdown editor.
+
+**R37 — Make the window easy to move.** Confirmed from earlier prototype work. Provide a broad draggable region across the top of the window rather than a small grip. Buttons, tabs and fields inside that region stay directly operable. A browser prototype can show only the region’s extent; verify dragging, multiple monitors and scaling in the native build.
+
+**R39 — Keep the pill alive and safe.** Confirmed from earlier prototype work. Restore the clock/timer as a prominent part of the pill, particularly in compact pill view, so BAT feels alive and running. Improve the pill’s appearance and provide a clear control that returns to the last workspace. Do not expose Quit as a directly clickable pill control; place it behind a menu or confirmation so a stray click cannot close BAT. The control’s form and the pill arrangement remain open in O11 and O16.
 
 ### Quick reminder and quick note entry points
 
@@ -76,6 +81,8 @@ The user expects quick reminder capture to be substantially more frequent than q
 This is an unresolved entry-point and discoverability issue, distinct from the unified Add time rule. Past or future is a property of a work interval; choosing a reminder or a note expresses a different capture intention. Account or meeting context can prefill relevant information while leaving the kind of capture clear. Merely mentioning a date, being in a meeting or using one capture type last must not silently switch the other action into it.
 
 **Smallest proposal to test:** expose separate, clearly labelled reminder and note actions, with reminder capture more prominent and distinct global shortcuts for each. Design quick reminders around short action text, an account and precise timing, carrying clear account context when available and making it quick to change. Quick note opens the full editor directly. Creating a reminder does not require creating a full note. Substantial writing belongs in a note with an explicit reminder action or link. Test the compact pill arrangement, account-assignment defaults and discoverability before fixing labels, shortcut bindings or contextual defaults under O11.
+
+Confirmed from earlier prototype work: opening reminder capture from the full dashboard must not shrink the window or take the user out of that view. Capture appears as a compact surface over or beside the dashboard, and closing it returns to the same place with selection and scroll position intact (O16).
 
 Opening BAT, Notes, a reminder or an editing surface must not inadvertently start, stop or reassign live recording. Remember the last workspace and its useful context.
 
@@ -89,7 +96,7 @@ Use one Add time form. Infer past, current or future behaviour from the entered 
 
 Adding work ahead is the user's commitment to record it as time passes. Do not ask for a second confirmation after the interval. Allow correction afterwards through the normal time-editing controls.
 
-**R07 — Keep the timesheet description short and independent.** Typical entries include Press office, Client call, Media engagement, Strategy or an agency-specific label. Offer reusable activity categories without prescribing a fixed taxonomy. A longer call note is optional supporting material, and its content must not replace the short description automatically.
+**R07 — Keep the timesheet description short and independent.** Typical entries include Press office, Client call, Media engagement, Strategy or an agency-specific label. Offer reusable activity categories without prescribing a fixed taxonomy. A longer call note is optional supporting material, and its content must not replace the short description automatically. A description is never mandatory: Add time saves without one, and nothing blocks or alarms the user for leaving it empty.
 
 **R08 — Select a block to work with its time.** A normal click selects a block and exposes its time, destination, description and relevant actions. Add note, Link note and Open note are explicit actions. Selecting a block must not automatically create or open a full note.
 
@@ -97,9 +104,11 @@ Adding work ahead is the user's commitment to record it as time passes. Do not a
 
 Direct manipulation is an implementation requirement recorded for the native build. It does not need to be added to the current visual prototype pass.
 
-**R10 — Make the timeline scale with work.** Arrange lanes around necessary overlap, including meeting reservations, rather than allocating one lane to every account. Overlapping recorded work is a conflict by default; displaying it must not imply valid double recording. Use stable account identity, readable spacing and short labels or indicators where blocks are narrow. Full descriptions remain available on selection and in review. Full-day bounds must include the actual work and reminder times, including work outside nominal office hours.
+**R10 — Make the timeline scale with work.** Keep two lanes, Work and Reminders. Meetings sit within Work (R38). Arrange rows within Work around necessary overlap, including meetings, rather than allocating one lane to every account or a separate lane to meetings. Overlapping recorded work is a conflict by default; displaying it must not imply valid double recording. Use stable account identity, readable spacing and short labels or indicators where blocks are narrow. Full descriptions remain available on selection and in review. The zoomed-out extent must include the actual work and reminder times, including work outside nominal office hours.
 
-**Final implementation requirement:** animate transitions between Morning, Afternoon and Full day so the user understands the change in time position and scale. Moving between day parts should read as panning earlier or later; entering Full day should visibly zoom out, and returning to a day part should zoom in. Where day-part spans differ, adjust scale smoothly as part of that movement. Keep work blocks, meeting reservations, reminder markers and axis ticks coordinated on the shared time axis, with stable record identity and selection throughout. Tune duration and easing in the application. Respect reduced-motion preferences with an immediate or suitably reduced transition and clear range labels.
+**Final implementation requirement:** zoom on the shared time axis replaces the earlier Morning, Afternoon and Full day buttons. Zooming in or out and panning earlier or later change the visible window and scale smoothly, so the user understands the change in time position and scale. Keep work blocks (including meetings), reminder markers and axis ticks coordinated, with stable record identity and selection throughout, and keep the visible range clearly labelled. Tune duration and easing in the application. Respect reduced-motion preferences with an immediate or suitably reduced transition.
+
+The user endorsed the resulting zoom interaction in earlier prototype work. That prototype is not in this repository, so its gestures, limits and on-screen controls are open in O15 and need re-prototyping before native implementation.
 
 ### Work placed ahead
 
@@ -107,7 +116,13 @@ Direct manipulation is an implementation requirement recorded for the native bui
 
 The muted block filling as time advances remains the visual direction to test. A pause control, more clearly integrated with the existing timer, is the user's suggested way to indicate an interruption or early finish. Test clipping a 15-minute block to 12 minutes. Whether pausing removes, retains or shifts its remaining minutes, how resuming works, and which block the control affects remain open in O01.
 
-**Current overlap default:** treat doubled recorded blocks as incorrect, rather than valid parallel billable work. Meeting reservations may overlap because they are not yet committed recorded work. Define how manual blocks, automatically elapsed work and live recording resolve a collision without silently counting the same minutes twice or discarding an existing record. The exact conflict interaction is still open; this default can be revisited through an explicit decision.
+**Current overlap default:** treat doubled recorded blocks as incorrect, rather than valid parallel billable work. Meeting reservations may overlap because they are not yet committed recorded work. A meeting set to Count as work is recorded work; how that case follows this default is part of O14. Define how manual blocks, automatically elapsed work and live recording resolve a collision without silently counting the same minutes twice or discarding an existing record. The exact conflict interaction is still open; this default can be revisited through an explicit decision.
+
+### Meetings within Work
+
+**R38 — Place meetings in the Work lane.** Confirmed from earlier prototype work. The timeline has two lanes, Work and Reminders. A meeting is added through the one Add time form using a Meeting checkbox, with optional recurrence, and appears within Work rather than on a separate lane. The user liked that meeting-addition flow. Descriptions stay optional (R07).
+
+Each meeting offers an accounting choice: **Count as work** records the interval like other work, and **Reservation until logged** reserves the time and contributes to recorded totals only when the user logs it. Offer to remember the choice for later meetings, with an easy way to change it. The default, where the remembered choice lives, how a meeting overlapping other Work is shown and resolved, and single-occurrence versus series edits are open in O14. This amends the earlier arrangement that gave meetings their own lane.
 
 ### Time entry and interruption experiment
 
@@ -161,11 +176,13 @@ Editing the reminder’s title, details or account remains available as a separa
 
 An initial captured line may supply the starting title. Keep the title outside the writing page and allow an explicit rename. The exact point at which an automatic title stops updating remains a detail to validate.
 
+Confirmed from earlier prototype work: keep the title and account chip above an inviting blank page that fills the writing area. A subtle grey prompt encourages writing and disappears when the page takes focus. Formatting controls are optional and float near the bottom of the writing area (R19).
+
 **R17 — Organise after capture.** Content alone is enough to keep a note. Account/project assignment, tags, reminders and time-block links are optional subsequent actions. Unassigned notes remain available through recent notes and search. Carry clear client or meeting context when capture was explicitly launched from that context, and allow correction. A running timer’s account must not silently override a different capture context.
 
 **R18 — Prioritise writing space.** Use left-aligned titles and headings, a comfortable text measure and substantially less wasted space. Read and edit the same surface. Begin with headings, bullets, bold, links and block quotes, with autosave while typing. Test pasted links, edits within lists, selection and undo through realistic writing.
 
-**R19 — Keep formatting optional.** Support keyboard shortcuts and selected-text actions. Offer an optional floating formatting bar for button-based editing. It can tuck away at smaller sizes while the underlying capabilities remain reachable. Do not require a permanent toolbar or a separate formatting mode to write.
+**R19 — Keep formatting optional.** Support keyboard shortcuts and selected-text actions. Offer an optional floating formatting bar, positioned near the bottom of the writing area, for button-based editing. It can tuck away at smaller sizes while the underlying capabilities remain reachable. Do not require a permanent toolbar or a separate formatting mode to write.
 
 **R20 — Preserve the writer’s place.** Closing or switching away from a note preserves content, selection and useful navigation context. Returning to the library restores the previous collection, search, filter and position. Timer operation remains accessible and uninterrupted throughout.
 
@@ -225,15 +242,19 @@ The landing page must offer useful orientation and clear actions before the user
 
 **Landing proposal to evaluate:** show recorded time and the last entry, foreground Add time, bring forward the next meeting with access to its notes, and show a few recent entries that can be amended. Reveal block details on selection. Keep the bounded reminder backlog alongside that context. A time-entry suggestion based on the last entry must not assume an unallocated gap was worked or create recorded time without the user's action.
 
-**R29 — Resize without losing work.** Test wider, taller and compact arrangements with the same selected record, timeline position and note draft. Collapse empty lanes. Provide deliberate ways to tuck away less-used navigation or meeting areas and to restore them.
+**R29 — Resize without losing work.** Test wider, taller and compact arrangements with the same selected record, timeline position and note draft. Collapse empty lanes. Provide deliberate ways to tuck away less-used navigation or secondary areas and to restore them.
 
 When reminders no longer fit beside the day context, place their list above Recent work in the stacked layout. Outstanding actions take priority over the historical list already represented on the timeline. Keep the meeting or selected-record context reachable above that list.
 
-The current range-control proposal offers Morning, Afternoon and Full day, with small icons alongside readable labels and exact ranges available on the controls. Switching ranges changes the visible time window while preserving selection, the reminder backlog and recorded totals. Prototype hours are sample layout choices, not a fixed native working-day policy.
+Zoom replaces the earlier Morning, Afternoon and Full day buttons (R10, O15). Changing zoom or pan changes the visible time window while preserving selection, the reminder backlog and recorded totals. Prototype hours are sample layout choices, not a fixed native working-day policy.
 
 Choose the native minimum size through task testing on 1080p at 125 percent scaling, including side-by-side use with an external timesheet. The prototype’s 600-pixel frame height, 700-pixel compact option and rendering at 320 pixels are experiments, not a native minimum-size specification.
 
 Retain the shared timeline/reminder relationship during visual simplification. The latest dashboard’s reduced text and colour treatment are a candidate visual direction; the user’s subsequent reminder-list feedback is an outstanding requirement against it.
+
+### Desktop feel and sample data
+
+**R36 — Keep the interface compact, direct and alive.** Confirmed from earlier prototype work, which found the app overwhelming, verbose and too much like a webpage. Remove duplicated controls, nested boxes and excessive padding; prefer one shell with a single header. A later simplified dashboard became too empty and sterile, especially when resized, so evaluate layouts with substantial realistic sample data (many accounts, blocks, meetings, reminders and notes) and make good use of the available space at every size. Compactness must not remove the orientation and actions in R28.
 
 ### Seasonal touches and Easter eggs
 
@@ -245,7 +266,7 @@ The seasonal calendar, motifs, placements, visibility preferences and delivery t
 
 ## 11 Weekly review and manual handoff
 
-**R30 — Support deliberate transfer to an agency timesheet.** Provide a chronological list grouped by day with destination, start/end, duration, activity category and short description. Keep descriptions readable and easy to copy. Let the user track entries already transferred and flag missing descriptions where the destination requires them.
+**R30 — Support deliberate transfer to an agency timesheet.** Provide a chronological list grouped by day with destination, start/end, duration, activity category and short description. Keep descriptions readable and easy to copy. Let the user track entries already transferred and, where the destination requires them, show missing descriptions as a neutral prompt rather than an error. Descriptions are never mandatory (R07).
 
 **R31 — Reconcile every view.** Weekly, daily, account and external-code totals derive from the same recorded blocks. Show combined New Business totals with an expandable view of the original prospect blocks. Preserve a path to supporting full notes without making note creation part of time entry.
 
@@ -271,7 +292,7 @@ The first build excludes advanced recurrence, a full rich-text suite, new extern
 
 ## 13 Open decisions and early issue checks
 
-The recording default and the account model are resolved at the product level. The Notes home-and-reference direction is established for prototyping. O01, O02 and O06 below retain only the remaining interaction, accounting-detail and structural questions.
+Revision 1.13 adds O14–O16 for decisions recorded from earlier prototype work. The recording default and the account model are resolved at the product level. The Notes home-and-reference direction is established for prototyping. O01, O02 and O06 below retain only the remaining interaction, accounting-detail and structural questions.
 
 | ID | Decision or tension | Resolve before |
 | --- | --- | --- |
@@ -288,6 +309,9 @@ The recording default and the account model are resolved at the product level. T
 | O11 | How should frequent quick reminders and urgent quick notes be exposed without forcing either through the other workflow? Test prominence, distinct labelled actions and shortcuts, contextual prefilling, draft-preserving recovery and compact pill sizing. Reminder-first frequency is a user-informed design assumption; the final entry-point arrangement is unresolved. | The next quick-capture prototype and final pill/shortcut implementation. |
 | O12 | Which seasonal moments, motifs and Easter eggs suit the reset, where should they appear, and what visibility preferences and delivery timing are appropriate? Preserve operational clarity, compact sizing, Light/Dark legibility and reduced-motion behaviour. | Seasonal presentation and implementation planning. |
 | O13 | Which desktop/shared-package source baseline, reuse boundaries, UI/editor approach and target versions should underpin the reset? The public repository is BasicallyGod/Basic-Advanced-Timer-Reset; desktop and shared-package commits are pinned in the foundation review. Installed-build comparison, dependency structure, reuse suitability and native editor feasibility remain open. | The implementation plan and application scaffold. |
+| O14 | How should meetings be accounted for and edited? Settle the default between Count as work and Reservation until logged, where the remembered choice lives and how it is changed, recurrence settings, single-occurrence versus series edits and deletion, and how a meeting overlapping other Work is displayed and resolved without double counting. | Meeting data model, weekly handoff totals and any change to the overlap policy in O01. |
+| O15 | Which zoom and pan interaction should the timeline use (wheel, trackpad, pinch, keyboard and on-screen controls)? Define zoom limits, the default view, how early or late work is fitted and how the earlier endorsed prototype’s behaviour carries over. Include reduced-motion handling. | The next dashboard prototype and native timeline work. |
+| O16 | What is the final window shell? Define the draggable top area, the pill’s appearance and workspace-return control, where Quit lives (menu or confirmation), how reminder capture opens over the full dashboard without resizing it, and how the clock stays prominent in compact and pill views. | Native window, pill and shortcut implementation; coordinate with O09 and O11. |
 
 ### Superseded interaction assumptions
 
@@ -298,6 +322,10 @@ The recording default and the account model are resolved at the product level. T
 - A reminder counter and an on-demand popup alone do not provide enough backlog visibility. Use R11 and R12.
 - A comprehensive rescheduling form is superseded for quick timing changes by the compact accepted control. Use Section 6.
 - Flat eight-account examples and prototype colour palettes do not decide project structure or all window sizes. Use O02 and O09.
+- Separate Morning, Afternoon and Full day buttons are superseded by zoom. Use R10, R29 and O15.
+- A separate meeting lane is superseded by meetings within Work. Use R38 and O14.
+- Mandatory or error-styled descriptions are superseded; descriptions are optional. Use R07 and R30.
+- A tiny drag grip and a directly exposed Quit control on the pill are superseded. Use R37 and R39.
 
 ## 14 Validation scenarios
 
@@ -308,7 +336,10 @@ Run scenarios against realistic sample data and, where relevant, compare the equ
 | Lightweight reminder and richer note | Quickly capture “Write press release for project”, assign its account and set an exact time without creating a full note. Then try a reminder requiring substantial background: write that content in Notes and attach a reminder action. Check concise reminder summaries, direct access to the full note and preservation of draft text and existing long reminder content. |
 | Seasonal character | Try proposed seasonal details in the pill, dashboard and writing views at compact and larger sizes, in Light and Dark and with reduced motion. Confirm that time labels, account identity, reminder urgency, controls and writing remain clear and usable. |
 | Quick capture intention | From another application, capture several short reminders with exact times, then immediately take a call note while the timer continues. Each route opens directly into its intended task. Repeat from different account/meeting contexts and after using the other capture type. Check discovery, steps and any explicit change of intention without losing draft text. Reminder capture must not require a full note, and note capture must not require scheduling. |
-| Timeline range continuity | Switch Morning to Afternoon and back, then enter Full day and return to a day part. The movement communicates earlier/later time and changes of scale. Blocks, meetings, reminder markers and axis ticks stay coordinated; selection and totals persist. Check reduced-motion behaviour. This is a final-application interaction requirement, not a claim about animation in the current prototype. |
+| Timeline zoom continuity | Zoom in and out and pan earlier and later across a populated day. The movement communicates time position and scale. Blocks (including meetings), reminder markers and axis ticks stay coordinated; selection and totals persist, and the zoomed-out view includes early and late work. Check reduced-motion behaviour. This is a final-application interaction requirement, not a claim about animation in the current prototype. |
+| Meeting and accounting | Add a meeting through Add time with the Meeting option, once and with recurrence. Choose Count as work and Reservation until logged, and remember the choice. Recorded totals change only as the choice implies, no description is required, and overlap with other Work is understandable. |
+| Compact, resized and alive | Open BAT with substantial sample data at compact, laptop and 1080p/125 percent sizes. The window never reads as an empty page or a web page: one header, a broad draggable top area and a prominent running clock in the pill. Open reminder capture from the full dashboard without the window shrinking or the view changing, then return to the last workspace from the pill. Quit cannot be triggered by a single stray click. Label browser and native results separately. |
+| Inviting blank note | Open Quick note and a new note from Notes. Title and account chip sit above a blank writing area filling the space, with a subtle grey prompt that disappears on focus and optional formatting controls floating near the bottom. |
 | Opening BAT | Start with a realistic populated day and no selected block. Identify recorded work, the next meeting, relevant notes and the reminder backlog. Add recent time or amend a description directly. Compare a focused time range with the full day, including overlapping meeting reservations. Confirm that the page supplies useful actions without expanding every record or requiring live tracking. |
 | Manual workday | Enter past work and a future 10:00–10:30 block. Let time pass and verify automatic elapsed recording with no second confirmation. Correct it afterwards; test the pause proposal and show its effect on remaining time. Move, resize and describe blocks, including early and late work. Resolve O01 mechanics before asserting collision and pause totals. |
 | Conflicting work and overlapping meetings | Introduce a live timer and a manual block during an automatically recording interval. Expose the conflict and test a resolution without silently double counting or discarding work. Allow two overlapping meeting reservations without recording either automatically. |
@@ -326,11 +357,12 @@ Run scenarios against realistic sample data and, where relevant, compare the equ
 
 ## 15 Sequence of design work
 
-1. Prototype the bounded reminder queue within the shared timeline dashboard. Keep the accepted compact rescheduling interaction and coordinated markers.
-2. Evaluate the dedicated Notes/library prototype covering writing space, left alignment, an account home, nested tag views, cross-account references, note links, search and the replacement for the existing-note dropdown. Refine the model from user feedback before treating its presentation as accepted.
-3. Validate automatic planned-time recording, the pause proposal and conflict resolution. Validate ordinary accounts and optional nested billable projects with mixed project/admin examples; settle rollups and code defaults before committing schemas and accounting details.
-4. Validate handoff, mappings, budget periods and the broader meeting/break workflows against the same recorded data.
-5. Implement and test native interaction, resizing, storage, notification delivery and migration. Direct block manipulation is part of this build work.
+1. Rework the dashboard shell and timeline against revision 1.13: compact desktop feel, Work and Reminders lanes with meetings inside Work, zoom, optional descriptions, a prominent clock in the pill and substantial sample data (R36–R39, O14–O16). Re-prototype the zoom and meeting flows, then review with the user.
+2. Prototype the bounded reminder queue within the shared timeline dashboard. Keep the accepted compact rescheduling interaction and coordinated markers.
+3. Evaluate the dedicated Notes/library prototype covering writing space, left alignment, an account home, nested tag views, cross-account references, note links, search and the replacement for the existing-note dropdown. Refine the model from user feedback before treating its presentation as accepted.
+4. Validate automatic planned-time recording, the pause proposal and conflict resolution. Validate ordinary accounts and optional nested billable projects with mixed project/admin examples; settle rollups and code defaults before committing schemas and accounting details.
+5. Validate handoff, mappings, budget periods and the broader meeting/break workflows against the same recorded data.
+6. Implement and test native interaction, resizing, storage, notification delivery and migration. Direct block manipulation is part of this build work.
 
 Steps can inform one another. Dependencies in Section 13 govern when a tentative choice is safe to turn into authoritative behaviour.
 
@@ -345,6 +377,8 @@ Steps can inform one another. Dependencies in Section 13 govern when a tentative
 - User-supplied editor screenshots informed the discussion. They are not redistributed in this repository; the public interaction references below retain the source context.
 
 ### Prototype references
+
+The prototypes below predate revision 1.13. They still show Morning, Afternoon and Full day buttons, a separate meeting lane, error-styled missing descriptions and the earlier shell. Their accepted interactions are unchanged; on those points the specification governs. The endorsed zoom and meeting-addition prototypes from earlier work are not in this repository.
 
 | Prototype | Use as a reference for | Qualification |
 | --- | --- | --- |
@@ -383,5 +417,6 @@ These references inform navigation, search and writing patterns. Their full feat
 | 1.10 | 21 November 2026 | Clarified reminders as lightweight action/account/time records, with substantial writing kept in linked Notes. Restored seasonal touches and Easter eggs to the reset direction, added O12 and validation scenarios, and clarified the distinction from broader theme exploration. |
 | 1.11 | 21 November 2026 | Added the initial Foundation and Repository Review and O13. Established source-baseline reconciliation, reuse assessment, native editor feasibility and new-repository preparation as work before the implementation plan. No final stack or remote repository has been created by this review. |
 | 1.12 | 21 November 2026 | Established the user-selected public reset repository, pinned Alpha/stable and Core/Storage 0.10.1 source provenance, and made the selected prototype sources and design references portable. Native feasibility and reuse decisions remain open under O13. |
+| 1.13 | 12 December 2026 | Recorded the user’s design lessons from earlier prototype work: a compact, non-web-page desktop feel with substantial sample data (P09, R36); a broad draggable top area (R37); Work and Reminders lanes with meetings inside Work, a Meeting option with recurrence and a Count as work / Reservation until logged choice (R10, R38, O14); zoom replacing Morning, Afternoon and Full day (R10, R29, O15); optional descriptions (R07, R30); an inviting blank-page note surface with floating formatting (R16, R19); a prominent clock, workspace-return control and no exposed Quit on the pill, and reminder capture that neither shrinks nor leaves the dashboard (R39, O16). Zoom and meeting flows need re-prototyping because the endorsed earlier prototypes are not in this repository. Existing prototypes are unchanged and predate this revision. |
 
 For future changes, update the affected requirement and its status, resolve or add the relevant open decision, revise the affected validation scenario and add a brief revision entry. If a prototype temporarily diverges, label the experiment and its intended test rather than silently changing the governing rule.

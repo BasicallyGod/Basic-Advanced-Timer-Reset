@@ -1,13 +1,35 @@
 {
   "project": "Basic's Advanced Timer reset",
-  "updated": "2026-11-21",
+  "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.12",
+  "specificationVersion": "1.13",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "desktop-feel-zoom-meetings-and-pill-lessons",
+      "status": "confirmed_direction_prototype_pending",
+      "source": "User-reported lessons from earlier Codex prototype sessions, supplied 12 December 2026. The endorsed zoom and meeting-addition prototypes are not in this repository, so behaviour is recorded as reported and needs re-prototyping.",
+      "decision": [
+        "Compact desktop feel: reduce duplicated controls, separate boxes and padding; avoid a web-page feel, but keep substantial sample data so resized layouts are not empty (P09, R36).",
+        "Broad draggable top area instead of a small grip (R37).",
+        "Timeline keeps Work and Reminders; meetings sit within Work via a Meeting checkbox with optional recurrence (R10, R38).",
+        "Meeting accounting offers Count as work or Reservation until logged, with an optional remembered choice (R38, O14).",
+        "Zoom replaces Morning, Afternoon and Full day buttons (R10, R29, O15).",
+        "Descriptions are never mandatory (R07, R30).",
+        "Notes: title and account chip above an inviting blank page, grey prompt that disappears on focus, optional formatting controls floating near the bottom (R16, R19).",
+        "Reminder capture from the full dashboard neither shrinks the window nor leaves the view (O16).",
+        "Pill: better appearance, workspace-return control, prominent running clock, no directly exposed Quit (R39, O16)."
+      ],
+      "supersedes": [
+        "Morning/Afternoon/Full day range buttons",
+        "separate meeting lane",
+        "error-styled missing descriptions"
+      ],
+      "remainingDecision": "O14 meeting accounting and recurrence, O15 zoom interaction details, O16 window shell, pill and capture presentation."
+    },
     {
       "id": "foundation-and-new-repository-review",
       "status": "repository_established_stack_and_reuse_open",
