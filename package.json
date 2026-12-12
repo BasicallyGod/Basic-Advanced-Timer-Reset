@@ -9,6 +9,7 @@
   "scripts": {
     "validate": "node tools/validate.cjs",
     "build:prototypes": "node tools/build-prototypes.cjs",
+    "start": "npm run build:prototypes && npm run preview",
     "preview": "node tools/serve-prototypes.cjs",
     "test:prototypes": "node tests/check-bat-day-dashboard.cjs && node tests/check-bat-time-flow.cjs && node tests/check-bat-notes-library.cjs"
   },
