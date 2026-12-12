@@ -2,7 +2,7 @@
   "project": "Basic's Advanced Timer reset",
   "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.14",
+  "specificationVersion": "1.15",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
@@ -17,7 +17,9 @@
         "Shared elapsed minutes count once in the day total and are credited equally between accounts, with a custom share adjustable later (R40).",
         "A meeting that counts as work follows the same policy; reservations credit nothing until logged (R38).",
         "Meetings and ordinary blocks use one editor, can be converted in place and keep identity and links (R38).",
-        "The whole-day timeline includes today’s reminders (R10)."
+        "The whole-day timeline includes today’s reminders (R10).",
+        "Allocation always reconciles with the day total: all-zero shares fall back to an equal split (R40).",
+        "A note keeps its Time link, opening the same record, when a block becomes a meeting and back (R38)."
       ],
       "supersedes": [
         "overlapping recorded work is a conflict by default"
