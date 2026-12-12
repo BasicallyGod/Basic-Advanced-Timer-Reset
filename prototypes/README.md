@@ -13,3 +13,5 @@ The wrappers supply a minimal host-state adapter, held in memory until the page 
 The canonical design specification takes precedence over these experiments. In particular, pause/remainder and overlap correction policies remain open. The dashboard and Notes entry routes also predate the latest quick-reminder hierarchy decision (O11).
 
 The selected sources were imported from the design discussion on 21 November 2026. Build scripts now resolve files relative to this repository. TOAST UI Editor 3.2.2 and Lucide 1.8.0 are prototype dependencies, not a decision about the native editor or icon framework. Their notices are in `vendor/` and the root third-party notice.
+
+These references predate specification 1.13. They still show Morning/Afternoon/Full day buttons, a separate meeting lane and error-styled missing descriptions; the specification governs those points (R10, R38, R07, O14–O16).

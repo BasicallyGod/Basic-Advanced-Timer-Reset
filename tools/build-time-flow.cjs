@@ -6,7 +6,7 @@ fs.mkdirSync(out,{recursive:true});
 let html=fs.readFileSync(out+'bat-day-dashboard.html','utf8').replaceAll('bat-day-dashboard','bat-time-flow');
 const replace=(from,to)=>{if(!html.includes(from))throw Error('Missing flow boundary '+from.slice(0,70));html=html.replace(from,to);};
 replace('</style>',fs.readFileSync(dir+'bat-time-flow.extra.css','utf8')+'\n</style>');
-replace('<div class="pill"',fs.readFileSync(dir+'bat-time-flow-controls.html','utf8')+'\n<div class="pill"');
+replace('<section class="app"',fs.readFileSync(dir+'bat-time-flow-controls.html','utf8')+'\n<section class="app"');
 replace('const previewNow=645,minute=','let previewNow=645;const minute=');
 const blockStart=html.indexOf('let blocks='),blockEnd=html.indexOf('\n',blockStart);const seeded=JSON.parse(html.slice(blockStart+'let blocks='.length,blockEnd).trim().replace(/;$/,''));replace(html.slice(blockStart,blockEnd),'let blocks='+JSON.stringify(seeded.filter(b=>b.id!=='rowan-media'))+';');
 const entryStart=html.indexOf('function timeForm(id=null){'),entryEnd=html.indexOf('function editMeeting(',entryStart);if(entryStart<0||entryEnd<0)throw Error('Time entry functions missing');html=html.slice(0,entryStart)+fs.readFileSync(dir+'bat-time-flow-entry.js','utf8')+'\n'+html.slice(entryEnd);

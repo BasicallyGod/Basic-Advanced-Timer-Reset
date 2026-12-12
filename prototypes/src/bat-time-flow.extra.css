@@ -3,3 +3,5 @@
 @media(max-width:480px){#bat-time-flow .flow-entry-fields{grid-template-columns:minmax(0,1fr)}#bat-time-flow .flow-time-form{padding:11px}#bat-time-flow .flow-preview label{font-size:11px}#bat-time-flow .flow-preview input{width:93px}#bat-time-flow .flow-entry-times input{font-size:18px}}
 
 #bat-time-flow[data-editing-time=true] .work-track{height:80px}#bat-time-flow[data-editing-time=true] .timeline-block{top:6px;height:52px;padding:4px;gap:1px}#bat-time-flow[data-editing-time=true] .timeline-block .block-description{display:none}#bat-time-flow[data-editing-time=true] .meeting-track{height:24px}#bat-time-flow[data-editing-time=true] .meeting-block{top:1px;height:22px;padding:2px 6px}#bat-time-flow[data-editing-time=true] .reminder-lane .track{height:26px}#bat-time-flow[data-editing-time=true] .reminder-mark{top:0;height:26px;min-width:26px;padding:5px}#bat-time-flow[data-editing-time=true] .draft-block{top:3px;height:58px}
+
+#bat-time-flow .app{height:max(520px,calc(100dvh - 118px))}#bat-time-flow .flow-preview{margin-bottom:8px;padding:0 2px}
