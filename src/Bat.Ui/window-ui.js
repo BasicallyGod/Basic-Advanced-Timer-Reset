@@ -11,13 +11,14 @@
   }
   function setMode(value){
     mode=value==='main'?'main':'pill';document.body.dataset.windowMode=mode;
+    if(mode==='main'&&!$('reminder-dialog').hidden){saveDraft();$('reminder-dialog').hidden=true;$('quick-reminder').setAttribute('aria-expanded','false');}
     if(mode==='main')notify('host.layout',{mode:'main'});else fit();
   }
   function saveDraft(){try{localStorage.setItem('bat-reminder-draft',JSON.stringify(Object.fromEntries(fields.map(id=>[id,$(id).value]))));}catch{banner('The reminder draft could not be saved for recovery. Keep BAT open until it is set.');}}
   try{const saved=JSON.parse(localStorage.getItem('bat-reminder-draft')||'null');if(saved)for(const id of fields)if(typeof saved[id]==='string')$(id).value=saved[id];}catch{}
-  function openReminder(){
+  function openReminder(returnFocus=document.activeElement){
     if($('reminder-dialog').hidden)reminderLayout=mode;
-    reminderReturn=document.activeElement;
+    reminderReturn=returnFocus;
     if(!$('reminder-day').value){const date=new Date(Date.now()+30*60000);const value=localDate(date);$('reminder-day').value=value.slice(0,10);$('reminder-hour').value=value.slice(11,13);$('reminder-minute').value=value.slice(14,16);}
     $('reminder-dialog').hidden=false;$('quick-reminder').setAttribute('aria-expanded','true');setMode('pill');$('reminder-action').focus();
   }

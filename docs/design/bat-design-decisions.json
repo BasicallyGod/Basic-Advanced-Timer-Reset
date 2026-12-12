@@ -1,13 +1,23 @@
 {
   "project": "Basic's Advanced Timer reset",
-  "updated": "2026-12-01",
+  "updated": "2026-12-12",
   "canonicalSpecification": "docs/design/BAT-design-specification.md",
-  "specificationVersion": "1.24",
+  "specificationVersion": "1.25",
   "role": "Supporting discussion history. The canonical specification governs current design intent; prototype references do not establish implementation policy.",
   "referencePrototype": "bat-day-dashboard.html",
   "timeEntryPrototype": "bat-time-flow.html",
   "notesPrototype": "bat-notes-library.html",
   "decisions": [
+    {
+      "id": "native-recovery-validation-resumed",
+      "status": "native_recovery_verified_remaining_w01_gates_open",
+      "date": "2026-12-12",
+      "requirements": ["R03", "R05", "R29", "R34", "R35"],
+      "findings": "A failed Quit from the pill restored the full window but left its reminder drawer above the unsaved editor. Full-workspace restoration now stows that drawer without discarding its draft. Reminder capture also remembers its initiating focus target before the Windows handoff.",
+      "evidence": "Native Alt+F4 and pill Quit retained failed-save writing; Retry save and process restart preserved content and note ID. The corrected native route exposes the editor directly, and the separate reminder draft survives. F6, Window-menu Escape and narrow review presets were checked. Frame regression, native build and all 14 application/recovery checks pass.",
+      "limits": "Narrator is no longer running and was not restarted. Spoken reading, physical 1080p/mixed DPI and authenticated native CI remain open; this does not accept the full W01 milestone.",
+      "report": "docs/experiments/windows-production-frame.md"
+    },
     {
       "id": "windows-keyboard-validation-followup",
       "status": "browser_fixes_verified_native_accessibility_gates_open",

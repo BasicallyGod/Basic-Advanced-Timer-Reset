@@ -1,6 +1,6 @@
 # Basic’s Advanced Timer Design Specification
 
-**Version 1.24 · 1 December 2026 · Working specification**
+**Version 1.25 · 12 December 2026 · Working specification**
 
 BAT combines dependable time recording and timesheet review with a capable, searchable notes library. Accounts and reminders connect those workflows. Each workspace must remain useful independently, and the shared working-day timeline must keep recorded work and outstanding reminders understandable together.
 
@@ -99,6 +99,8 @@ The `bat-gadget.html` browser comparison now joins those surfaces. BAT tucks awa
 The Windows development frame now explores the same connection using one WebView and one borderless native window. It changes size between workspace, pill and attached reminder drawer, retaining the editor and capture draft. Its clock and optional recording controls use the existing C# service; short reminder records and full notes remain separate. A Window menu supplies move, expand/restore and taskbar minimising, with separate visible pill and Quit actions. See the [native evidence and remaining limits](../experiments/windows-production-frame.md). This remains W01 development evidence; desktop alerts, production storage, final styling and the remaining display/accessibility gates are not implied.
 
 The keyboard follow-up found and corrected two implementation defects: a delayed reminder-focus reply could reopen its drawer after a newer Quick note request, and Escape did not dismiss the Window menu. The browser regression now checks competing capture requests, editor/shell F6 handoff and keyboard menu/drawer focus return. These uphold R03/R05/R29 rather than settling new capture policy. The attempted Narrator run and the single available display do not close the screen-reader or mixed-DPI gates; their exact limits are in the evidence report.
+
+The resumed native checks on 12 December verified failed-save quit protection, Retry save, stable note identity after restart, F6 handoff and narrow-layout menu dismissal. Returning to the full workspace now stows an open reminder drawer while preserving its draft, including when a failed Quit restores the unsaved editor. Reminder focus return uses the initiating control captured before the asynchronous Windows focus handoff. These corrections preserve R03/R05/R29/R34; they do not close the remaining screen-reader, physical-display or native-CI gates.
 
 ## 5 Time entry and timeline interaction
 
@@ -426,5 +428,6 @@ These references inform navigation, search and writing patterns. Their full feat
 | 1.22 | 24 November 2026 | Added the connected pill/dashboard comparison, preserving the earlier references. Browser checks cover independent reminder/note capture, retained drafts, exact wheel/typed times, date rollover, recent-note reopening, recording-context continuity and compact/reduced-motion layouts. Native gadget behaviour and final presentation remain unaccepted. |
 | 1.23 | 1 December 2026 | Confirmed removal of standard Windows title-bar controls with integrated movement, resizing, expand/restore, minimise and visible save-gated Quit. Added the native connected-window development slice, attached exact reminder capture, retained drafts, independent full-editor Quick note and real Core clock/recording context. W01 acceptance, final styling and reminder delivery remain gated. |
 | 1.24 | 1 December 2026 | Recorded the keyboard validation follow-up and fixes for delayed capture focus and Window-menu Escape dismissal. Expanded browser keyboard checks pass; the production editor and 14 application/recovery checks pass. Narrator automation and unavailable mixed-DPI hardware leave those native gates open. |
+| 1.25 | 12 December 2026 | Recorded completed native failed-save Quit/retry/restart and keyboard checks. Fixed full-workspace restoration leaving the reminder drawer above the editor, preserved its draft, and retained the original reminder focus target across the Windows handoff. Native build, frame regression and 14 application/recovery checks pass; remaining W01 gates stay explicit. |
 
 For future changes, update the affected requirement and its status, resolve or add the relevant open decision, revise the affected validation scenario and add a brief revision entry. If a prototype temporarily diverges, label the experiment and its intended test rather than silently changing the governing rule.

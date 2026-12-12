@@ -122,9 +122,10 @@ async function capture(kind) {
   if (!state || captureBusy) return;
   const sequence = ++captureSequence;
   if (kind === 'reminder') {
+    const returnFocus = document.activeElement;
     try { await post('host.focus'); } catch(e) { banner(e.message); return; }
     if (sequence !== captureSequence) return;
-    window.batWindow.openReminder(); return;
+    window.batWindow.openReminder(returnFocus); return;
   }
   captureBusy = true;
   try {

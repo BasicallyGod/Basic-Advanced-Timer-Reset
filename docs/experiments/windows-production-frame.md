@@ -1,6 +1,6 @@
 # Windows production frame progress
 
-Updated 1 December 2026. W01 status: **running development slice; acceptance gates remain open**. Relevant requirements: R01–R05, R11–R20, R29, R33–R35. Open contracts: O03/O07/O09/O11/O13.
+Updated 12 December 2026. W01 status: **running development slice; acceptance gates remain open**. Relevant requirements: R01–R05, R11–R20, R29, R33–R35. Open contracts: O03/O07/O09/O11/O13.
 
 The complete Windows frame now hosts Timesheets and Notes together. A prominent reminder action opens a short action/account/exact-time form. Quick note opens the Markdown writing surface directly, without requiring a title, account or time block. The timeline remains the dashboard anchor, with a meeting lane and reminder points. Its work/meeting blocks are fictional layout examples; they are excluded from the Core ledger. Reminders precede Recent work when the lower panels stack.
 
@@ -56,6 +56,23 @@ The follow-up uses another disposable development workspace, separate from the e
 | Physical 1080p / mixed DPI | **Unavailable in this environment.** Existing compact logical-width checks and 125% screenshots are useful evidence but do not replace these display tests. |
 
 The other keyboard defect found in this run was Window-menu Escape dismissal. Both fixes are covered by the expanded frame regression. The run has not completed W01 or its screen-reader gate. Narrator cleanup and the remaining native input checks need to resume once desktop control is available.
+
+## Resumed native validation, 12 December
+
+The repository was clean at `a03b6b2` on resumption. Narrator, Narrator Home and Task Manager were no longer running; Narrator was not restarted. The resumed checks used fresh disposable development data. The exposed display configuration remains a single 3840×2560 screen, a 3840×2500 work area and DeviceDpi 120.
+
+| Check | Native result |
+| --- | --- |
+| Failed-save Alt+F4 | Saved a baseline note, enabled the isolated failure marker, then typed another sentence. Alt+F4 kept the process open, showed Not saved and Retry save, and retained the full visible draft. The acknowledged file still held only the baseline at revision 1. |
+| Failed-save pill Quit | Opened the attached reminder while that note remained unsaved and used its visible Quit. The process stayed open. The first run exposed a layout defect: the full workspace returned with its drawer expanded above the editor. |
+| Corrected recovery layout | Full-workspace restoration now stows the reminder drawer and saves its draft. Repeated the failure in the rebuilt native frame: pill Quit returned directly to the visible unsaved editor and Retry save, without the drawer above it. |
+| Save and restart | Removed the failure marker and chose Retry save. The complete note was acknowledged under the same ID at revision 2, then reopened after process restart. The corrected-build repeat saved another recovery sentence under the same ID at revision 3. The failure marker is absent. |
+| Independent reminder draft | Typed a separate reminder action during failed-save recovery. Reopening capture after the corrected return to the editor showed the same reminder text; closing it returned to the selected note. No reminder was committed by this draft check. |
+| Keyboard and narrow writing | F6 visibly moved from the editor to its title and back before further typing. The F9 600/420 review presets kept writing and window controls available; the smallest preset tucked the library away. Captured whole-window widths were 613 and 433 logical pixels, including the frame. Window-menu Escape dismissed the native-hosted menu and visibly restored focus to its button. These are single-display checks, not physical 1080p/mixed-DPI evidence. |
+
+The focus regression also identified why the reminder return target must be captured at the initiating action, before waiting for the Windows focus reply. That target is now passed explicitly into the drawer. The browser regression covers keyboard return, full-workspace restoration through both its BAT button and native mode event, and preservation/reopening of the reminder draft. It waits for the existing link-dialog focus restoration rather than assuming that callback has already completed.
+
+The updated native build has zero warnings/errors. The expanded frame regression and all 14 application/persistence/Core checks pass. The final build remains open for review with acknowledged test writing and no fault-injection marker. These results complete the previously blocked native failed-save exercise; they do not establish screen-reader acceptance or production readiness.
 
 ## Remaining acceptance work
 

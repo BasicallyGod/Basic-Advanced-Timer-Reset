@@ -138,15 +138,24 @@ const server=http.createServer((req,res)=>{
     await page.locator('.window-menu summary').focus();await page.keyboard.press('Space');
     await writing.focus();await page.keyboard.press('Control+k');await page.locator('#link-dialog').waitFor({state:'visible'});
     await page.keyboard.press('Escape');assert.equal(await page.locator('#link-dialog').isVisible(),false,'Escape must close the active dialog before a background menu');
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
     await page.keyboard.press('Escape');assert.equal(await page.locator('.window-menu').getAttribute('open'),null);
     await page.locator('#quick-reminder').focus();await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.activeElement===document.getElementById('reminder-action'));
     await page.keyboard.press('Shift+Tab');assert(await page.locator('#cancel-reminder').evaluate(el=>el===document.activeElement));
-    await page.keyboard.press('Enter');assert(await page.locator('#quick-reminder').evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement===document.getElementById('quick-reminder'));
     // A late reminder-focus reply must not reopen its drawer over a newer note capture.
     await page.evaluate(()=>{document.getElementById('quick-reminder').click();document.getElementById('quick-note').click();});
     await page.waitForFunction(()=>document.activeElement===document.querySelector('.toastui-editor-ww-container [contenteditable]'));
     assert.equal(await page.locator('#reminder-dialog').isVisible(),false);
+    await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
+    assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');
+    await page.locator('#open-workspace').click();
+    assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#reminder-dialog').isVisible(),false,'Opening the workspace must stow its drawer');
+    await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
+    assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');
+    await page.evaluate(()=>batFrame.receive({data:{type:'windowMode',payload:'main'}}));
+    assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#reminder-dialog').isVisible(),false,'Native recovery must expose the workspace without a drawer above it');
     await page.locator('#quick-reminder').click();await page.locator('#reminder-dialog').waitFor({state:'visible'});
     assert.equal(await page.locator('#reminder-action').inputValue(),'Keep this attached draft');await page.keyboard.press('Escape');
     assert.deepEqual(errors,[]);
